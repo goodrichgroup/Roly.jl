@@ -6,12 +6,17 @@ makedocs(
     modules = [Roly],
     pages = [
         "Home" => "index.md",
-        "Workflow" => "workflow.md",
-        "Custom particle species" => "custom_species.md",
-        "Orientation and twists" => "orientation.md",
-        "Bounded and unbounded rules" => "growth.md",
-        "Saving and loading" => "io.md",
+        "Getting started" => "workflow.md",
+        "Particle species" => "species.md",
         "API reference" => "api.md",
+        "Developer documentation" => [
+            "Overview" => "dev/index.md",
+            "Graph encodings and symmetry" => "dev/encoding.md",
+            "Orientation and twists" => "dev/orientation.md",
+            "Bounded and unbounded rules" => "dev/growth.md",
+            "Saving and loading" => "dev/io.md",
+            "Internal API" => "dev/api.md",
+        ],
     ],
     format = Documenter.HTML(
         prettyurls = get(ENV, "CI", nothing) == "true",
