@@ -4,115 +4,54 @@
 CurrentModule = Roly
 ```
 
-## Poses
+This page documents the functions of the basic workflow and the particle species interface.
+The remaining functions are documented in the [internal API](dev/api.md).
+
+## Binding rules
 
 ```@docs
-Pose
-dimension
-numtype
-posetype
-rotationtype
-sitetype
-particletype
+BindingRules
+nspecies
+species
+nbonds
+ncolors
 ```
 
-## Binding sites
+## Enumeration
 
 ```@docs
-BindingSite
-color
+polyenum
+polygen
+polycount
+PolyformCount
+EnumerationStatus
+isbounded
 ```
 
-### Bonds and twists
+An enumeration reports why it stopped as an [`EnumerationStatus`](@ref), one of `Complete`, `MaxSizeReached`, `MaxPolysReached` and `Interrupted`.
+A callback returns `ACCEPT`, `REJECT` or `BREAK`, as described in [Imposing constraints](workflow.md#Imposing-constraints).
 
-How many distinct ways a partner may attach at a site, and which one a given attachment is.
-See [Orientation and twists](orientation.md) for what the numbers mean.
-
-```@docs
-twistfreedom(::BindingSite)
-twistfreedom(::BindingSite, ::BindingSite)
-twist
-standard_twist
-BondTwist
-bondtwists
-distinctbondtwists
-Contact
-contact_pairing
-```
-
-## Polyhedra and graph encodings
+## Polyforms
 
 ```@docs
-Polyhedron
-corners
-faces
-facevertices
-nfaces
-nedges
-facecentroid
-facenormal
-edgemidpoint
-minedgelength
-inradius
-rotationgroup(::Polyhedron)
-rotationgroup(::ParticleSpecies)
-faceorbits
-facesym
-siteorbits
-sitelabel
-permutationgroup
-check_encoding
-stabilizerorders(::ParticleSpecies)
-stabilizerorders(::Any, ::Any, ::Any)
-dartencoding
-cycleencoding
-```
-
-### Rotation groups
-
-```@docs
-RotationGroup
-Cyclic
-Dihedral
-Tetrahedral
-Octahedral
-Icosahedral
-grouporder
-```
-
-### Solids
-
-```@docs
-Tetrahedron
-Cube
-Octahedron
-Dodecahedron
-Icosahedron
-Pyramid
-Prism
-Antiprism
+AbstractPolyform
+Polyform
+nparticles
+composition
+symmetrynumber
+bonds
+bondtypes
+bindingrules
 ```
 
 ## Particle species
 
 ```@docs
 ParticleSpecies
-SpeciesAndPose
-bindingsite
-bindingsites
-nsites
-graphrep
-isconvex
 setcolors!
-symmetrynumber
-bounding_radius
-could_contact
-overlap
-sat_overlap
-edgenormals
 ```
 
-### Built-in species
+### Polygons
 
 ```@docs
 PolygonParticleSpecies
@@ -123,8 +62,21 @@ UnitHexagon
 SymmetricUnitTriangle
 SymmetricUnitSquare
 SymmetricUnitHexagon
+```
+
+### Polyhedra
+
+```@docs
 PolyhedronParticleSpecies
-polyhedron
+Polyhedron
+Tetrahedron
+Cube
+Octahedron
+Dodecahedron
+Icosahedron
+Pyramid
+Prism
+Antiprism
 UnitTetrahedron
 UnitCube
 UnitOctahedron
@@ -138,85 +90,49 @@ SymmetricUnitIcosahedron
 UnitPyramid
 UnitPrism
 UnitAntiprism
+```
+
+### Patchy particles
+
+```@docs
 PatchyParticleSpecies
 PatchyDisk
 PatchySphere
 ```
 
-### Meta-species
+### Species interface
 
-A [`Polyform`](@ref) wrapped as a species, so that assemblies can be built out of assemblies.
+The methods a new species implements, and the functions that help implement them.
+See [Defining a new species](species.md#Defining-a-new-species).
 
 ```@docs
-MetaParticleSpecies
-BindingRules(::MetaParticleSpecies)
-BindingRules(::AbstractVector{<:MetaParticleSpecies})
-polyform
-inducedrules
-recast
+graphrep
+nsites
+bindingsite
+bindingsites
+bounding_radius
+overlap
+isconvex
+could_contact
+SpeciesAndPose
+BindingSite
+color
+Pose
+cycleencoding
+siteorbits
+check_encoding
+sat_overlap
+edgenormals
 ```
 
-## Binding rules
+## Visualization
+
+These functions are provided by the Makie extension, which requires a Makie backend to be loaded.
 
 ```@docs
-BindingRules
-SpeciesSiteLoc
-interactionmatrix
-nspecies
-nbonds
-ncolors
-species
-bonded_colors
-bonded_sites
-bonded_species
-isinert
-```
-
-## Polyforms
-
-```@docs
-AbstractPolyform
-Polyform
-ParticleSiteLoc
-nparticles
-bindingrules
-composition
-canonbindingsite
-canonbindingsites
-exposedsites
-opensites
-cangrow
-exposedsitelocs
-opensitelocs
-rotationgroup(::Polyform)
-permutationgroup(::Polyform)
-bonds
-bondindex
-interior_edges
-exterior_edges
-```
-
-## Enumeration
-
-```@docs
-isbounded
-isacyclic
-isconfined
-SnakeGraph
-polyenum
-polygen
-polycount
-PolyformCount
-EnumerationStatus
-```
-
-An enumeration reports why it stopped as an `EnumerationStatus`: `Complete`, `MaxSizeReached`, `MaxPolysReached` or `Interrupted`.
-A callback returns `ACCEPT`, `REJECT` or `BREAK`; see [Applying constraints](workflow.md#Applying-constraints).
-
-## Bonds of a structure
-
-```@docs
-bondtypes
+render
+polyformplot
+polyformplot!
 ```
 
 ## Saving and loading
@@ -224,16 +140,4 @@ bondtypes
 ```@docs
 tofile
 fromfile
-todict
-fromdict
-```
-
-## Visualization
-
-Provided by the Makie extension, so a backend has to be loaded.
-
-```@docs
-render
-polyformplot
-polyformplot!
 ```
