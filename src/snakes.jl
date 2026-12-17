@@ -242,10 +242,10 @@ end
 # Searches the snakes of up to `maxlength` particles that start from a particle entered through the
 # in-node `root`, and returns the first periodic witness found together with the search status. A new
 # particle is compared with every earlier one entered through the same node, the latest first.
-# `threaded` runs the search in parallel tasks, each handing on its subtrees past these budgets.
-const _SNAKE_DEPTH_PER_TASK = 8
-const _SNAKE_VERTS_PER_TASK = 1000
-function _walksnakes(sg::SnakeGraph, unconfined::BitVector, root::Integer, maxlength::Integer; threaded::Bool=false)
+# `threaded` runs the search in parallel tasks, each handing its subtrees on to new tasks past
+# `depth_per_task` particles or `verts_per_task` snakes.
+function _walksnakes(sg::SnakeGraph, unconfined::BitVector, root::Integer, maxlength::Integer; threaded::Bool=false,
+                     depth_per_task::Integer=8, verts_per_task::Integer=1000)
     rules = sg.rules
     # the bond edges leading on from each node towards unconfined nodes; the possible snake moves
     moves = [[(x, y) for x in outneighbors(sg.graph, v) for y in outneighbors(sg.graph, x) if unconfined[y]]
@@ -255,7 +255,7 @@ function _walksnakes(sg::SnakeGraph, unconfined::BitVector, root::Integer, maxle
     witness = Ref{Union{Nothing,_PeriodicSnake{P,Q}}}(nothing)
     witnesslock = ReentrantLock()
     extend!(u, v, j, _) = _extendsnake!(u, v, j, sg, moves)
-    taskbudget = threaded ? (; depth_per_task=_SNAKE_DEPTH_PER_TASK, verts_per_task=_SNAKE_VERTS_PER_TASK) : (;)
+    taskbudget = threaded ? (; depth_per_task, verts_per_task) : (;)
     result = _backtrack(extend!, start; maxdepth=maxlength - 1, threaded, taskbudget...) do s, _
         n = length(s.particles)
         for j in (n - 1):-1:1
@@ -276,7 +276,7 @@ end
 # Searche the snakes of `sg` with iterative deepening, from length 2 and doubling up to `maxlength`,
 # so that the shortest periodic witness is found first. Return a `_PeriodicSnake` and status code.
 function _periodicsnake(sg::SnakeGraph, unconfined::BitVector=_unconfinednodes(sg); maxlength::Integer,
-                        threaded::Bool=false)
+                        threaded::Bool=false, depth_per_task::Integer=8, verts_per_task::Integer=1000)
     roots = Int[]
     seen = Set{Tuple{Int,Int}}()
     for v in vertices(sg)
@@ -293,7 +293,7 @@ function _periodicsnake(sg::SnakeGraph, unconfined::BitVector=_unconfinednodes(s
     while true
         exhausted = true
         for root in roots
-            w, status = _walksnakes(sg, unconfined, root, L; threaded)
+            w, status = _walksnakes(sg, unconfined, root, L; threaded, depth_per_task, verts_per_task)
             isnothing(w) || return w, :unbounded
             status == MaxDepthReached && (exhausted = false)
         end
@@ -351,7 +351,8 @@ function _screwclimb(g::Pose{D,F}) where {D,F}
 end
 
 """
-    isbounded(rules::BindingRules[; maxlength=4nv(SnakeGraph(rules)), threaded=false])
+    isbounded(rules::BindingRules[; maxlength=4nv(SnakeGraph(rules)), threaded=false, depth_per_task=8,
+              verts_per_task=1000])
 
 Return `true` if `rules` admits finitely many polyforms and `false` otherwise. Return `missing` if the problem
 cannot be decided within the imposed `maxlength`.
@@ -372,7 +373,9 @@ considering only the snakes of `rules`. This is done in three steps:
 
 The third step can take long when the rules are bounded only because particles overlap, since every snake then has
 to be enumerated to its end. `threaded=true` runs this enumeration in parallel, on the threads Julia was started
-with (e.g. `julia -t auto`). The result does not depend on it.
+with (e.g. `julia -t auto`). A task hands the rest of its search on to new tasks once it has grown its snakes by
+`depth_per_task` particles or visited `verts_per_task` snakes; smaller values split the work more finely, at a
+larger overhead. The result does not depend on these options.
 
 See also [`isacyclic`](@ref), [`isconfined`](@ref).
 
@@ -383,7 +386,8 @@ See also [`isacyclic`](@ref), [`isconfined`](@ref).
  2. Adleman, L., Kari, J., Kari, L. & Reishus, D. On the decidability of self-assembly of infinite ribbons.
     Proc. 43rd Annual IEEE Symposium on Foundations of Computer Science 1-8 (2002). https://doi.org/10.1109/sfcs.2002.1181977
 """
-function isbounded(rules::BindingRules; maxlength::Union{Nothing,Integer}=nothing, threaded::Bool=false)
+function isbounded(rules::BindingRules; maxlength::Union{Nothing,Integer}=nothing, threaded::Bool=false,
+                   depth_per_task::Integer=8, verts_per_task::Integer=1000)
     sg = SnakeGraph(rules)
     isacyclic(sg) && return true
 
@@ -391,7 +395,7 @@ function isbounded(rules::BindingRules; maxlength::Union{Nothing,Integer}=nothin
     any(unconfined) || return true
 
     L = something(maxlength, 4 * nv(sg))
-    _, verdict = _periodicsnake(sg, unconfined; maxlength=L, threaded)
+    _, verdict = _periodicsnake(sg, unconfined; maxlength=L, threaded, depth_per_task, verts_per_task)
 
     verdict == :unbounded && return false
     verdict == :bounded && return true

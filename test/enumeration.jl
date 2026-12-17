@@ -342,6 +342,8 @@
         @test !any(isbounded, unbounded)
         @test all(r -> isbounded(r; threaded=true), bounded)
         @test !any(r -> isbounded(r; threaded=true), unbounded)
+        @test all(r -> isbounded(r; threaded=true, depth_per_task=2, verts_per_task=10), bounded)
+        @test !any(r -> isbounded(r; threaded=true, depth_per_task=2, verts_per_task=10), unbounded)
 
         # against enumeration, which knows nothing of chains or motions. A bounded system is one
         # whose exact enumeration finishes
