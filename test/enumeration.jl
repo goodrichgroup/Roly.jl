@@ -340,6 +340,8 @@
         unbounded = [chainlike, squarerules, turnrules, shifted, stack, helix, rod, whole(L), whole(cubeL)]
         @test all(isbounded, bounded)
         @test !any(isbounded, unbounded)
+        @test all(r -> isbounded(r; threaded=true), bounded)
+        @test !any(r -> isbounded(r; threaded=true), unbounded)
 
         # against enumeration, which knows nothing of chains or motions. A bounded system is one
         # whose exact enumeration finishes
