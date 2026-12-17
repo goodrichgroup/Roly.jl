@@ -15,6 +15,21 @@ using StaticArrays: SVector
 @testset "bindingrules" begin
     rules = BindingRules([1 1 1 3; 1 2 1 4], UnitSquare)
 
+    # a vector of rows is the same bond table as a matrix, for one species or several
+    for bonds in ([[1, 1, 1, 3], [1, 2, 1, 4]], [[1 1 1 3], [1 2 1 4]])
+        fromrows = BindingRules(bonds, UnitSquare)
+        @test nspecies(fromrows) == 1
+        @test interactionmatrix(fromrows) == interactionmatrix(rules)
+    end
+    tworows = [[1, 1, 2, 3], [2, 4, 2, 2]]
+    @test nspecies(BindingRules(tworows, UnitSquare)) == 2
+    @test interactionmatrix(BindingRules(tworows, UnitSquare)) ==
+          interactionmatrix(BindingRules([1 1 2 3; 2 4 2 2], UnitSquare)) ==
+          interactionmatrix(BindingRules(tworows, [UnitSquare, UnitSquare]))
+    @test_throws ArgumentError BindingRules([[1, 1, 1, 3], [1, 2, 1]], UnitSquare)
+    @test_throws ArgumentError BindingRules([[1, 1, 1, 3], [1, 2, 1, 4, 1]], [UnitSquare])
+    @test_throws ArgumentError BindingRules(Vector{Int}[], UnitSquare)
+
     @test nspecies(rules) == 1
     @test nbonds(rules) == 2
     @test nsites(rules) == 4

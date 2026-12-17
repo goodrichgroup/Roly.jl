@@ -418,6 +418,12 @@ function _extract_nspecies(bonds::AbstractMatrix{<:Integer})
         throw(ArgumentError("binding rules do not not contain any bonds and cannot be used to determine species count"))
     return maximum(@view bonds[:, [1, 3]]; init=0)
 end
+function _extract_nspecies(bonds::AbstractVector{<:AbstractArray{<:Integer}})
+    _checkshape(bonds)
+    isempty(bonds) &&
+        throw(ArgumentError("binding rules do not not contain any bonds and cannot be used to determine species count"))
+    return maximum(max(bond[1], bond[3]) for bond in bonds)
+end
 
 """
     _adjust_labels_and_colors(particlespecies)
@@ -469,6 +475,10 @@ function _parse_intmat(bonds::AbstractMatrix{<:Integer}, sitecolors, ncolors)
     return _intmat_from_bonds(eachrow(bonds), sitecolors, ncolors)
 end
 
+function _parse_intmat(bonds::AbstractVector{<:AbstractArray{<:Integer}}, sitecolors, ncolors)
+    _checkshape(bonds)
+    return _intmat_from_bonds(bonds, sitecolors, ncolors)
+end
 function _parse_intmat(intmat::AbstractMatrix{Bool}, sitecolors, ncolors)
     _checkshape(intmat)
     n = size(intmat, 1)
@@ -497,8 +507,8 @@ function _checkshape(bonds::AbstractMatrix{<:Integer})
     mustbe4 != 4 && throw(ArgumentError("bonds must be defined in the form [spcs1 site1 spcs2 site2]"))
     return nothing
 end
-function _checkshape(bonds::AbstractVector{AbstractVector{<:Integer}})
-    mustbe4 = length(bonds[1])
-    mustbe4 != 4 && throw(ArgumentError("bonds must be defined in the form [spcs1 site1 spcs2 site2]"))
+function _checkshape(bonds::AbstractVector{<:AbstractArray{<:Integer}})
+    all(bond -> length(bond) == 4, bonds) ||
+        throw(ArgumentError("bonds must be defined in the form [spcs1 site1 spcs2 site2]"))
     return nothing
 end
