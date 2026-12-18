@@ -363,7 +363,7 @@ increasingly strict tests that nevertheless often give a definite answer in prac
 Every infinite polyform contains an infinite snake, a 1d chain of particles, so boundedness can be decided by 
 considering only the snakes of `rules`. This is done in three steps:
 
- 1. if the [`SnakeGraph`](@ref) of `rules` has no cycle, every snake if finite and the rules must be bounded.
+ 1. if the [`SnakeGraph`](@ref) of `rules` has no cycle, every snake is finite and the rules must be bounded.
  2. if, in every strongly connected component of that graph, the motions along the closed walks share a fixed point,
     every snake stays inside a bounded region. Particle overlaps then guarantee that the rules must be bounded.
  3. otherwise, snakes are enumerated up to `maxlength`. If the enumeration finds a snake that can indefinitely
@@ -371,11 +371,9 @@ considering only the snakes of `rules`. This is done in three steps:
     the rules must be bounded. If the length-limit starts binding, the problem cannot be decided and a larger 
     `maxlength` is needed, but there is no guarantee that a finite `maxlength` will lead to a settled outcome.
 
-The third step can take long when the rules are bounded only because particles overlap, since every snake then has
-to be enumerated to its end. `threaded=true` runs this enumeration in parallel, on the threads Julia was started
-with (e.g. `julia -t auto`). A task hands the rest of its search on to new tasks once it has grown its snakes by
-`depth_per_task` particles or visited `verts_per_task` snakes; smaller values split the work more finely, at a
-larger overhead. The result does not depend on these options.
+If the third step becomes necessary, this function can take long to finish. Use `threaded=true` runs the snake enumeration
+of the third step in paralle. Fine-tuning the per-task batch size can then be done by adjusting `depth_per_task` or `verts_per_task`,
+although this should only rarely be necessary.
 
 See also [`isacyclic`](@ref), [`isconfined`](@ref).
 
