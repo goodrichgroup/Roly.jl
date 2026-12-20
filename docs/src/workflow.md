@@ -262,5 +262,12 @@ end
 fig
 ```
 
+Both functions accept keyword arguments that change how the particles are drawn, such as `strokewidth`, `alpha` or `sitecolor`, which are listed in the documentation of [`polyformplot!`](@ref).
+[`render`](@ref) also passes the keyword arguments `figure` and `axis` to the Makie figure and axis it creates.
+
+```@example workflow
+render(polygen(rules)[end]; strokewidth=1, alpha=0.6, figure=(; size=(300, 300)))
+```
+
 CairoMakie suffices for 2D figures.
 For 3D polyforms, use GLMakie or WGLMakie, since CairoMakie sorts primitives instead of testing their depth and leaves visible seams where faces meet.

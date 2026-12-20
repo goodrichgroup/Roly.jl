@@ -1,14 +1,15 @@
 function plot_particlespecies!(ax, spcs::PolygonParticleSpecies{F}, pose::Pose=Pose{2,F}();
                                sitecolor=nothing, speciesindex=nothing, rules=nothing,
                                cornerradius=nothing, thickness=nothing, strokewidth=3, alpha=1,
-                               strokecolor=(:black, alpha), kwargs...) where {F}
+                               strokecolor=:black, kwargs...) where {F}
     isnothing(cornerradius) && (cornerradius = 0.3spcs.rmin)
     isnothing(thickness) && (thickness = 0.12_diameter(spcs.corners))
     thickness = min(thickness, spcs.rmin - cornerradius)     # the inner rounding has to fit
 
     _, _, colors, _ = _resolve_colors(spcs, speciesindex, rules, sitecolor)
     return _draw_polygon!(ax, pose.x[1], pose.x[2], rotation_angle(pose.psi); corners=spcs.corners,
-                          cornerradius, thickness, color=colors, strokewidth, strokecolor, alpha, kwargs...)
+                          cornerradius, thickness, color=colors, strokewidth, strokecolor=(strokecolor, alpha),
+                          alpha)
 end
 
 # The largest distance between two corners.

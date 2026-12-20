@@ -34,6 +34,41 @@
     polys2d = polygen(sys2d; maxsize=3)
     @test render(polys2d[end]) isa Figure
 
+    ### keyword arguments of `render` and `polyformplot!`
+    style = (; strokewidth=1, strokecolor=:gray, cornerradius=0.05, thickness=0.1, siteradius=0.2, border=0.1,
+             alpha=0.5, sitecolor=(_, i) -> ext.INERT_COLOR, interiorcolor=:white)
+    # every species accepts the full set and ignores what does not apply to it
+    for p in (tri, disk, cube, sphere, polys[end], polys2d[end])
+        @test render(p; style...) isa Figure
+    end
+    @test_throws Exception render(tri; notanattribute=1)
+
+    # `speciesindex` selects which species of the rules a bare species is drawn as
+    two = BindingRules([1 1 2 2], tri)
+    ax = Axis(Figure()[1, 1])
+    sitecolors(i) = only(polyformplot!(ax, tri; speciesindex=i, bindingrules=two).plots).color[]
+    @test sitecolors(1) != sitecolors(2)
+
+    fig = render(polys2d[end]; figure=(; size=(200, 150)), axis=(; title="trimer"))
+    @test size(fig.scene) == (200, 150)
+    @test only(c for c in fig.content if c isa Axis).title[] == "trimer"
+
+    ax = Axis(Figure()[1, 1])
+    plot = polyformplot!(ax, polys2d[end]; strokewidth=0.5, alpha=0.5)
+    @test length(plot.plots) == nparticles(polys2d[end])
+    @test all(sc.strokewidth[] == 0.5 && sc.alpha[] == 0.5 for sc in plot.plots)
+
+    # `alpha` scales the opacity of a merged mesh, for a bare species as for a polyform
+    meshalpha(plot) = [c.alpha for c in only(plot.plots).color[]]
+    ax3 = Axis3(Figure()[1, 1])
+    @test meshalpha(polyformplot!(ax3, cube; alpha=0.5)) ≈ 0.5 .* meshalpha(polyformplot!(ax3, cube))
+    @test meshalpha(polyformplot!(ax3, polys[end]; alpha=0.5)) ≈ 0.5 .* meshalpha(polyformplot!(ax3, polys[end]))
+
+    # `sitecolor` and `border` reach the mesh of a polyhedron
+    @test all(c -> ext.RGBf(c) == ext.RGBf(ext._shade(ext.INERT_COLOR, 0.35)) || ext.RGBf(c) == ext.RGBf(ext.INERT_COLOR),
+              only(polyformplot!(ax3, cube; sitecolor=(_, i) -> ext.INERT_COLOR).plots).color[])
+    @test ext.particlemesh(cube; border=0.2)[1] != ext.particlemesh(cube)[1]
+
     ### a meta-particle draws as the polyform it wraps
     metaseed = first(p for p in polys if nparticles(p) == 2)
     mp = MetaParticleSpecies(metaseed)
