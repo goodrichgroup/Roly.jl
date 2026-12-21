@@ -13,8 +13,10 @@ function plot_particlespecies!(
     sitecolor=nothing,
     speciesindex=nothing,
     rules=nothing,
-    site_radius=0.25spcs.r,
+    siteradius=0.25spcs.r,
     strokewidth=2,
+    strokecolor=:black,
+    alpha=1,
     kwargs...,
 ) where {F}
     n = nsites(spcs)
@@ -27,13 +29,13 @@ function plot_particlespecies!(
     scatter!(ax, [cx], [cy];
              marker=_disk_marker(r), markersize=1, markerspace=:data,
              color=_tint(species_basecolor(si), PATCHY_BODY_TINT),
-             strokecolor=:black, strokewidth, kwargs...)
+             strokecolor=(strokecolor, alpha), strokewidth, alpha)
 
     xs = [(pose * bindingsite(spcs, i).pose.x)[1] for i in 1:n]
     ys = [(pose * bindingsite(spcs, i).pose.x)[2] for i in 1:n]
     scatter!(ax, xs, ys;
-             marker=_disk_marker(site_radius), markersize=1, markerspace=:data,
-             color=colors, strokecolor=:black, strokewidth=1, alpha=0.8)
+             marker=_disk_marker(siteradius), markersize=1, markerspace=:data,
+             color=colors, strokecolor=(strokecolor, alpha), strokewidth=strokewidth / 2, alpha=0.8alpha)
 
     return nothing
 end
@@ -68,8 +70,9 @@ function particlemesh(
     sitecolor=nothing,
     speciesindex=nothing,
     rules=nothing,
-    site_radius=0.25spcs.r,
+    siteradius=0.25spcs.r,
     patch_alpha=0.85,
+    kwargs...,
 ) where {F}
     si, _, colors, _ = _resolve_colors(spcs, speciesindex, rules, sitecolor)
     pts, tris, cols = Point3f[], NTuple{3,Int}[], RGBAf[]
@@ -82,7 +85,7 @@ function particlemesh(
     for i in 1:nsites(spcs)
         x = Point3f(pose * bindingsite(spcs, i).pose.x)
         _spheremesh!(
-            pts, tris, cols, x, Float32(site_radius), RGBAf(colors[i], patch_alpha);
+            pts, tris, cols, x, Float32(siteradius), RGBAf(colors[i], patch_alpha);
             nlat=12, nlon=18,
         )
     end

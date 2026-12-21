@@ -61,6 +61,7 @@ function particlemesh(
     rules=nothing,
     alpha=0.8,
     border=0.035,
+    kwargs...,
 ) where {F}
     _, _, colors, _ = _resolve_colors(
         spcs, speciesindex, rules, sitecolor; bond_tint=FACE_TINT, inert_color=nothing

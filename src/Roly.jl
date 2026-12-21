@@ -106,15 +106,34 @@ include("io.jl")
 export render, polyformplot, polyformplot!
 
 """
-    render(p; hidedecorations=true, kwargs...)
+    render(p; hidedecorations=true, figure=(;), axis=(;), kwargs...)
 
 Draw a [`Polyform`](@ref) or [`ParticleSpecies`](@ref) into a fresh figure, picking a 2D or 3D
-axis to match its dimension. Provided by the Makie extension, so it needs a backend loaded.
+axis to match its dimension, and return the figure. Provided by the Makie extension, so it needs a backend loaded.
 
 3D output needs a backend with a depth buffer, GLMakie or WGLMakie. CairoMakie sorts
 primitives instead of depth-testing them, so 3D polyforms show artifacts where faces meet.
 
-`bindingrules=rules` draws sites no bond can use as inert, which works for a bare species too.
+# Keyword arguments
+
+  - `hidedecorations`: hide the ticks, labels and grid of the axis.
+  - `figure`: keyword arguments for the Makie `Figure`, for example `(; size=(300, 300))`.
+  - `axis`: keyword arguments for the Makie `Axis` or `Axis3`.
+  - `bindingrules`: binding rules of a bare species. Sites that no bond of the rules can use are drawn as inert.
+  - `pose`: [`Pose`](@ref) applied to everything drawn.
+  - `speciesindex`: index that selects the color palette of a bare species. By default it is looked up in
+    `bindingrules`, and is 1 without rules.
+  - `sitecolor`: function `(speciesindex, siteindex) -> color` that sets the color of every site.
+  - `alpha`: factor between 0 and 1 that scales the opacity of everything drawn.
+  - `strokewidth`, `strokecolor`: width and color of the outlines of 2D particles.
+  - `cornerradius`: radius of the rounded corners of polygon particles.
+  - `thickness`: width of the colored band along each edge of a polygon particle.
+  - `siteradius`: radius of the patches of patchy particles.
+  - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
+  - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
+
+A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
+being drawn is ignored.
 """
 function render end
 
@@ -123,6 +142,24 @@ function render end
 
 Makie recipe behind [`render`](@ref), drawing a polyform or species into a new axis.
 Provided by the Makie extension.
+
+# Keyword arguments
+
+  - `bindingrules`: binding rules of a bare species. Sites that no bond of the rules can use are drawn as inert.
+  - `pose`: [`Pose`](@ref) applied to everything drawn.
+  - `speciesindex`: index that selects the color palette of a bare species. By default it is looked up in
+    `bindingrules`, and is 1 without rules.
+  - `sitecolor`: function `(speciesindex, siteindex) -> color` that sets the color of every site.
+  - `alpha`: factor between 0 and 1 that scales the opacity of everything drawn.
+  - `strokewidth`, `strokecolor`: width and color of the outlines of 2D particles.
+  - `cornerradius`: radius of the rounded corners of polygon particles.
+  - `thickness`: width of the colored band along each edge of a polygon particle.
+  - `siteradius`: radius of the patches of patchy particles.
+  - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
+  - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
+
+A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
+being drawn is ignored.
 """
 function polyformplot end
 
@@ -131,6 +168,24 @@ function polyformplot end
 
 Draw a polyform or species onto an axis you already have, the mutating form of
 [`polyformplot`](@ref). Provided by the Makie extension.
+
+# Keyword arguments
+
+  - `bindingrules`: binding rules of a bare species. Sites that no bond of the rules can use are drawn as inert.
+  - `pose`: [`Pose`](@ref) applied to everything drawn.
+  - `speciesindex`: index that selects the color palette of a bare species. By default it is looked up in
+    `bindingrules`, and is 1 without rules.
+  - `sitecolor`: function `(speciesindex, siteindex) -> color` that sets the color of every site.
+  - `alpha`: factor between 0 and 1 that scales the opacity of everything drawn.
+  - `strokewidth`, `strokecolor`: width and color of the outlines of 2D particles.
+  - `cornerradius`: radius of the rounded corners of polygon particles.
+  - `thickness`: width of the colored band along each edge of a polygon particle.
+  - `siteradius`: radius of the patches of patchy particles.
+  - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
+  - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
+
+A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
+being drawn is ignored.
 """
 function polyformplot! end
 
