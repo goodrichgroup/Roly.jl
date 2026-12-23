@@ -146,7 +146,7 @@ function symmetrynumber(p::ParticleSpecies)
     # vertices by shifting the range by a leading vertex. Reordering here would silently
     # decouple the two.
     _, autg = nauty(graphrep(p))
-    return convert(Int, autg.n)
+    return convert(Int, order(autg))
 end
 
 # The type of `ps` by its full name, e.g. `"Roly.PolygonParticleSpecies"`, which `fromdict` resolves

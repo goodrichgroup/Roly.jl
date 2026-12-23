@@ -10,7 +10,7 @@ using Roly: Polyhedron, Tetrahedron, Cube, Octahedron, Dodecahedron, Icosahedron
 using Graphs, NautyGraphs, LinearAlgebra, StaticArrays
 
 @testset "encoding" begin
-    symnum(g) = convert(Int, nauty(g)[2].n)
+    symnum(g) = convert(Int, order(nauty(g)[2]))
     solids = [
         ("Tetrahedron", Tetrahedron(), 4, 6, 4, 12),
         ("Cube", Cube(), 8, 12, 6, 24),
