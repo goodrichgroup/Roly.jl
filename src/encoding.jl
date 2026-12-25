@@ -1302,7 +1302,7 @@ function check_encoding(ps::ParticleSpecies)
     geometric = _eachsitesymmetry(Returns(nothing), geom...; group)
     # Not `canonize`: a species' graph must stay in construction order, see `symmetrynumber`.
     _, autg = nauty(graphrep(ps))
-    graph = convert(Int, autg.n)
+    graph = convert(Int, order(autg))
     graph == geometric || throw(
         ArgumentError(
             "Graph encoding claims a symmetry number of $graph, but the geometry of this " *
@@ -1319,7 +1319,7 @@ function check_encoding(ps::ParticleSpecies)
     )
 
     orbits = siteorbits(geom...; group)
-    fromgraph = _graphsiteorbits(ps, autg.orbits)
+    fromgraph = _graphsiteorbits(ps, NautyGraphs.orbits(autg))
     orbits == fromgraph || throw(
         ArgumentError(
             "Graph encoding and geometry agree that this $(dimension(ps))d species has a " *

@@ -86,7 +86,7 @@ using Graphs, NautyGraphs
             add_edge!(g, a, b)
             add_edge!(g, b, a)
         end
-        return convert(Int, nauty(g)[2].n)
+        return convert(Int, order(nauty(g)[2]))
     end
     for (k1, k2) in [(3, 3), (4, 4), (6, 6), (6, 3), (3, 6), (4, 6), (6, 4), (12, 8), (8, 6), (4, 5)]
         @test dimer_symmetrynumber(k1, k2) == gcd(k1, k2)

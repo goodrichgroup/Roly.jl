@@ -620,7 +620,7 @@ function add_particle!(poly::Polyform, site::BindingSite, loc::SpeciesSiteLoc, t
     if canonize
         perm, autg = nauty(graphrep(poly); canonize=true)
         _apply_perm!(poly, perm)
-        poly.sigma = round(Int, autg.n)
+        poly.sigma = round(Int, order(autg))
     else
         append!(poly.orig2canon, graphvertices(attached_particle, rules))   # appended, so in place
     end
@@ -704,7 +704,7 @@ function _remove_particle!(poly::Polyform, part::Particle)
 
     perm, autg = nauty(graphrep(poly); canonize=true)
     _apply_perm!(poly, perm)
-    poly.sigma = round(Int, autg.n)
+    poly.sigma = round(Int, order(autg))
     return poly
 end
 
@@ -733,7 +733,7 @@ function subpolyform(poly::Polyform, particleids)
     g = graphrep(poly)[verts]
     # `g` starts out in new-original vertex order, so the canon maps are the permutation itself.
     perm, autg = nauty(g; canonize=true)
-    return typeof(poly)(g, round(Int, autg.n), collect(Int, perm), invperm(perm), newparticles, rules)
+    return typeof(poly)(g, round(Int, order(autg)), collect(Int, perm), invperm(perm), newparticles, rules)
 end
 
 # Species `i` of `from` and species `i` of `rules` should be a "compatible" species. What that means exactly can be
@@ -842,7 +842,7 @@ function recast(poly::Polyform{D}, rules::BindingRules; substitutions=Dict()) wh
     perm, autg = nauty(g; canonize=true)
     cvs = collect(Int, perm)
     return Polyform{D,particletype(rules),typeof(rules),typeof(g)}(
-        g, round(Int, autg.n), cvs, invperm(cvs), parts, rules
+        g, round(Int, order(autg)), cvs, invperm(cvs), parts, rules
     )
 end
 
