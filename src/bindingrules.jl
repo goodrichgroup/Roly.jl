@@ -35,7 +35,8 @@ particle species 2, the corresponding bond would read `[1 3 2 4;]`. The ordering
 # Keyword arguments
 - `sparsegraphrep`: if `true`, the graph that represents a polyform of these rules is stored as a list of edges, and
   otherwise as a bit matrix.
-  The choice does not change which polyforms exist, only the time and memory that their enumeration takes.
+  The choice does not change which polyforms exist.
+  It changes the order in which they are enumerated, and the time and memory that the enumeration takes.
   With `sparsegraphrep=true`, the canonization of a polyform is faster, which usually makes an enumeration faster.
   With `sparsegraphrep=false`, copies and modifications of small polyforms are faster and a stored graph takes less
   memory.

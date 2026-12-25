@@ -141,7 +141,7 @@ julia> squares = polygen(BindingRules([1 1 1 1], SymmetricUnitSquare); maxsize=4
 
 julia> [symmetrynumber(q) for q in squares if nparticles(q) == 4]'
 1×7 adjoint(::Vector{Int64}) with eltype Int64:
- 2  4  1  2  1  2  1
+ 2  4  2  1  1  2  1
 ```
 
 The second example enumerates the seven tetrominoes, the polyforms of four squares joined edge to edge.
