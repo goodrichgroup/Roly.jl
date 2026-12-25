@@ -29,7 +29,7 @@ using Roly: graphtype, subpolyform, todict, fromdict, polyform
     patchy = PatchyParticleSpecies(NautyDiGraph(cycle_digraph(3)), 1.0, positions)
     patchy32 = PatchyParticleSpecies(NautyDiGraph{UInt32}(cycle_digraph(3)), 1.0, positions)
     for sp in (square, cube, patchy, patchy32, PatchyDisk([0, 2pi / 3, 4pi / 3]))
-        @test @inferred(graphrep(sp)) isa NautyDiGraph{UInt64}
+        @test @inferred(graphrep(sp)) isa NautyDiGraph{UInt}
     end
     @test graphrep(patchy32) == graphrep(patchy)
 
@@ -71,14 +71,10 @@ using Roly: graphtype, subpolyform, todict, fromdict, polyform
         @test nparticles(recasted) == 2nparticles(dimer)
     end
 
-    # the representation is stored with the rules
+    # the representation is not stored with the rules
     for sparsegraphrep in (true, false)
-        rules = BindingRules([1 1 1 1], square; sparsegraphrep)
-        d = todict(rules)
-        @test d["sparsegraphrep"] == sparsegraphrep
-        @test graphtype(fromdict(BindingRules, d)) === graphtype(rules)
-        # data written before the option existed
-        delete!(d, "sparsegraphrep")
+        d = todict(BindingRules([1 1 1 1], square; sparsegraphrep))
+        @test !haskey(d, "sparsegraphrep")
         @test graphtype(fromdict(BindingRules, d)) <: SpNautyDiGraph
     end
 end

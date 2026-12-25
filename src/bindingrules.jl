@@ -140,15 +140,13 @@ end
 Return binding rules with the species and bonds of `rules`, whose polyforms are represented by a sparse graph if
 `sparsegraphrep` is `true`, and by a dense graph otherwise.
 
-A polyform of `rules` is not a polyform of the returned rules.
+A polyform that was created with `rules` keeps its representation and cannot be used with the returned rules.
 """
 function BindingRules(rules::BindingRules{D,PS}; sparsegraphrep::Bool) where {D,PS}
     return BindingRules{D,PS,_graphtype(sparsegraphrep)}(ntuple(i -> getfield(rules, i), fieldcount(typeof(rules)))...)
 end
 
-const _DenseGraph = typeof(NautyDiGraph(0))
-const _SparseGraph = SpNautyDiGraph
-_graphtype(sparse::Bool) = sparse ? _SparseGraph : _DenseGraph
+_graphtype(sparse::Bool) = sparse ? SpNautyDiGraph : NautyDiGraph{UInt}
 
 # How many columns of the interaction matrix one copy of `ps` claims, matching the contiguous
 # range `_adjust_labels_and_colors` gives it.
@@ -249,7 +247,7 @@ Return the spatial dimension of the particles of the assembly system `rules`.
 
 # the type of the graph that represents a polyform of the rules
 @inline graphtype(::BindingRules{D,PS,G}) where {D,PS,G} = G
-@inline _issparse(rules::BindingRules) = graphtype(rules) === _SparseGraph
+@inline _issparse(rules::BindingRules) = graphtype(rules) === SpNautyDiGraph
 
 """
     sitetype(rules::BindingRules)
@@ -330,9 +328,7 @@ function todict(rules::BindingRules)
         push!(bonds, [a.species, a.site, b.species, b.site])
     end
     sort!(bonds)
-    return Dict{String,Any}(
-        "bonds" => bonds, "species" => [todict(ps) for ps in species(rules)], "sparsegraphrep" => _issparse(rules)
-    )
+    return Dict{String,Any}("bonds" => bonds, "species" => [todict(ps) for ps in species(rules)])
 end
 
 """
@@ -342,7 +338,7 @@ Return the binding rules that `d`, written by [`todict`](@ref), describes.
 """
 function fromdict(::Type{BindingRules}, d)
     spcs = identity.([fromdict(ParticleSpecies, s) for s in d["species"]])
-    return BindingRules([Int.(b) for b in d["bonds"]], spcs; sparsegraphrep=get(d, "sparsegraphrep", true))
+    return BindingRules([Int.(b) for b in d["bonds"]], spcs)
 end
 
 """

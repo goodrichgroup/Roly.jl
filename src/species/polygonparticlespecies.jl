@@ -4,7 +4,7 @@
 A 2D convex polygon with one binding site per edge.
 """
 struct PolygonParticleSpecies{F,B<:BindingSite} <: ParticleSpecies{2,B}
-    g::_DenseGraph
+    g::NautyDiGraph{UInt}
     sites::Vector{B}
     corners::Vector{SVector{2,F}}
     rmin::F

@@ -96,7 +96,7 @@ function is_cutset(
 
     count(target) < 2 && return false
 
-    bfs!(v -> _eachoutneighbor(g, v), dist, queue, (findfirst(target),))
+    bfs!(v -> _eachoutneighbor(g, v), dist, queue, (something(findfirst(target)),))
 
     # `vs` is a cutset iff some vertex adjacent to it was not reached from the others.
     for (w, t) in enumerate(target)
@@ -117,13 +117,13 @@ _eachoutneighbor(g::AbstractNautyGraph, v::Integer) = outneighbors(g, v)
 _graphcopy(::Type{G}, g::G) where {G<:AbstractNautyGraph} = copy(g)
 _graphcopy(::Type{G}, g::AbstractNautyGraph) where {G<:AbstractNautyGraph} = G(g)
 
-const _NautyDiBuffer = typeof(NautyBuffer(NautyDiGraph(0)))
+const _NautyDiBuffer = typeof(NautyBuffer(NautyDiGraph{UInt}(0)))
 const _SpNautyDiBuffer = typeof(NautyBuffer(SpNautyDiGraph(0)))
 
 # Return the `NautyBuffer` that the current task uses for graphs of the type of `g`. nauty overwrites the buffer in
 # every run, so each task has its own buffer.
-function _nautybuffer(::NautyDiGraph)
-    return get!(() -> NautyBuffer(NautyDiGraph(0)), task_local_storage(), :roly_nautybuffer)::_NautyDiBuffer
+function _nautybuffer(::NautyDiGraph{UInt})
+    return get!(() -> NautyBuffer(NautyDiGraph{UInt}(0)), task_local_storage(), :roly_nautybuffer)::_NautyDiBuffer
 end
 function _nautybuffer(::SpNautyDiGraph)
     return get!(() -> NautyBuffer(SpNautyDiGraph(0)), task_local_storage(), :roly_spnautybuffer)::_SpNautyDiBuffer
