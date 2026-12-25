@@ -106,6 +106,23 @@ function is_cutset(
     return false
 end
 
+const _NautyDiBuffer = typeof(NautyBuffer(NautyDiGraph(0)))
+
+# Return the `NautyBuffer` that the current task uses for graphs of the type of `g`. nauty overwrites the buffer in
+# every run, so each task has its own buffer.
+function _nautybuffer(::NautyDiGraph)
+    return get!(() -> NautyBuffer(NautyDiGraph(0)), task_local_storage(), :roly_nautybuffer)::_NautyDiBuffer
+end
+_nautybuffer(g::AbstractNautyGraph) = NautyBuffer(g)
+
+# Canonize `g` in place and return its canonical permutation and the order of its automorphism group, without
+# allocating memory. The permutation belongs to the buffer of the current task, and the next run of nauty on this
+# task overwrites it. It has to be read or copied before.
+function _canonize!(g::AbstractNautyGraph)
+    result = NautyGraphs.run!(_nautybuffer(g), g; canonize=true)
+    return canonical_permutation(result), round(Int, order(result))
+end
+
 function blockdiag!(g::AbstractNautyGraph, h::AbstractNautyGraph)
     ng, nh = nv(g), nv(h)
     add_vertices!(g, nh; vertex_labels=labels(h))
