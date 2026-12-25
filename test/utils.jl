@@ -81,6 +81,20 @@ end
     @test _nautybuffer(g) === _nautybuffer(g)
     @test fetch(Threads.@spawn _nautybuffer(g)) !== _nautybuffer(g)
 
+    # a graph of another type gets a new buffer
+    for G in (NautyGraph, SpNautyDiGraph)
+        h = G(4)
+        add_edge!(h, 1, 2)
+        add_edge!(h, 2, 3)
+        @test _nautybuffer(h) !== _nautybuffer(h)
+        canonized, reference = copy(h), copy(h)
+        perm, sigma = _canonize!(canonized)
+        refperm, autg = nauty(reference; canonize=true)
+        @test perm == refperm
+        @test sigma == order(autg)
+        @test canonized == reference
+    end
+
     # enumerations on different tasks do not interfere
     squares = BindingRules([1 1 1 1], PolygonParticleSpecies(4, 1.0; colors=fill(1, 4)))
     expected = length(polygen(squares; maxsize=6))
