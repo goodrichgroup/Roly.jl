@@ -41,8 +41,7 @@ function Polyform(rules::BindingRules{D}, i::Integer) where {D}
     ps = species(rules, i)
     g = copy(graphrep(ps))
     part = Particle(rules, i; leadingvertex=1)
-    perm = first(nauty(g; canonize=true))
-    cvs = convert(Vector{Int}, perm)
+    cvs = collect(Int, first(_canonize!(g)))
     return Polyform{D,Particle{P},typeof(rules),typeof(g)}(g, symmetrynumber(ps), cvs, invperm(cvs), [part], rules)
 end
 
@@ -618,9 +617,9 @@ function add_particle!(poly::Polyform, site::BindingSite, loc::SpeciesSiteLoc, t
 
     append!(poly.canon2orig, graphvertices(attached_particle, rules))
     if canonize
-        perm, autg = nauty(graphrep(poly); canonize=true)
+        perm, sigma = _canonize!(graphrep(poly))
         _apply_perm!(poly, perm)
-        poly.sigma = round(Int, order(autg))
+        poly.sigma = sigma
     else
         append!(poly.orig2canon, graphvertices(attached_particle, rules))   # appended, so in place
     end
@@ -702,9 +701,9 @@ function _remove_particle!(poly::Polyform, part::Particle)
         poly.particles[i] = shift_leadingvertex(poly.particles[i], -length(vs0))
     end
 
-    perm, autg = nauty(graphrep(poly); canonize=true)
+    perm, sigma = _canonize!(graphrep(poly))
     _apply_perm!(poly, perm)
-    poly.sigma = round(Int, order(autg))
+    poly.sigma = sigma
     return poly
 end
 
@@ -732,8 +731,9 @@ function subpolyform(poly::Polyform, particleids)
 
     g = graphrep(poly)[verts]
     # `g` starts out in new-original vertex order, so the canon maps are the permutation itself.
-    perm, autg = nauty(g; canonize=true)
-    return typeof(poly)(g, round(Int, order(autg)), collect(Int, perm), invperm(perm), newparticles, rules)
+    perm, sigma = _canonize!(g)
+    cvs = collect(Int, perm)
+    return typeof(poly)(g, sigma, cvs, invperm(cvs), newparticles, rules)
 end
 
 # Species `i` of `from` and species `i` of `rules` should be a "compatible" species. What that means exactly can be
@@ -839,11 +839,9 @@ function recast(poly::Polyform{D}, rules::BindingRules; substitutions=Dict()) wh
     end
 
     # `g` is built in original vertex order, so the canonical permutation is `canon2orig` itself.
-    perm, autg = nauty(g; canonize=true)
+    perm, sigma = _canonize!(g)
     cvs = collect(Int, perm)
-    return Polyform{D,particletype(rules),typeof(rules),typeof(g)}(
-        g, round(Int, order(autg)), cvs, invperm(cvs), parts, rules
-    )
+    return Polyform{D,particletype(rules),typeof(rules),typeof(g)}(g, sigma, cvs, invperm(cvs), parts, rules)
 end
 
 # `_overlap_and_contacts` refuses for three different reasons and reports all of them the same

@@ -145,8 +145,8 @@ function symmetrynumber(p::ParticleSpecies)
     # `BindingSite.vertices` indexes it directly and `bindingsite(::Particle, ...)` reaches those
     # vertices by shifting the range by a leading vertex. Reordering here would silently
     # decouple the two.
-    _, autg = nauty(graphrep(p))
-    return convert(Int, order(autg))
+    g = graphrep(p)
+    return convert(Int, order(NautyGraphs.run!(_nautybuffer(g), g)))
 end
 
 # The type of `ps` by its full name, e.g. `"Roly.PolygonParticleSpecies"`, which `fromdict` resolves

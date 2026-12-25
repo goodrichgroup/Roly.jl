@@ -1,4 +1,4 @@
-using Roly: is_cutset, blockdiag!
+using Roly: is_cutset, blockdiag!, _canonize!, _nautybuffer
 using Roly: sat_overlap, edgenormals
 
 @testset "utils" begin
@@ -61,4 +61,42 @@ using Roly: sat_overlap, edgenormals
 
     # Degenerate candidates carry no information and must not be read as separating.
     @test sat_overlap((SVector(0.0, 0.0),), unit, id, unit, id, 0.0)
+end
+
+@testset "canonization with the buffer of the task" begin
+    g = NautyDiGraph(6; vertex_labels=[2, 1, 2, 1, 3, 3])
+    for (u, v) in ((1, 2), (2, 3), (3, 4), (4, 1), (5, 1), (6, 3))
+        add_edge!(g, u, v)
+    end
+
+    # the result agrees with `nauty`
+    canonized, reference = copy(g), copy(g)
+    perm, sigma = _canonize!(canonized)
+    refperm, autg = nauty(reference; canonize=true)
+    @test perm == refperm
+    @test sigma == order(autg)
+    @test canonized == reference
+
+    # nauty overwrites the buffer in every run, so each task has its own
+    @test _nautybuffer(g) === _nautybuffer(g)
+    @test fetch(Threads.@spawn _nautybuffer(g)) !== _nautybuffer(g)
+
+    # a graph of another type gets a new buffer
+    for G in (NautyGraph, SpNautyDiGraph)
+        h = G(4)
+        add_edge!(h, 1, 2)
+        add_edge!(h, 2, 3)
+        @test _nautybuffer(h) !== _nautybuffer(h)
+        canonized, reference = copy(h), copy(h)
+        perm, sigma = _canonize!(canonized)
+        refperm, autg = nauty(reference; canonize=true)
+        @test perm == refperm
+        @test sigma == order(autg)
+        @test canonized == reference
+    end
+
+    # enumerations on different tasks do not interfere
+    squares = BindingRules([1 1 1 1], PolygonParticleSpecies(4, 1.0; colors=fill(1, 4)))
+    expected = length(polygen(squares; maxsize=6))
+    @test all(==(expected), fetch.([Threads.@spawn length(polygen(squares; maxsize=6)) for _ in 1:4]))
 end
