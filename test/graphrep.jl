@@ -24,6 +24,15 @@ using Roly: graphtype, subpolyform, todict, fromdict, polyform
     polygen(rules; maxsize=3)
     @test graphrep(species(rules, 1)) == before
 
+    # the graph of a species has a concrete type, also if the graph passed to the constructor has another word type
+    positions = [SVector(cos(a), sin(a)) for a in 2pi .* (0:2) ./ 3]
+    patchy = PatchyParticleSpecies(NautyDiGraph(cycle_digraph(3)), 1.0, positions)
+    patchy32 = PatchyParticleSpecies(NautyDiGraph{UInt32}(cycle_digraph(3)), 1.0, positions)
+    for sp in (square, cube, patchy, patchy32, PatchyDisk([0, 2pi / 3, 4pi / 3]))
+        @test @inferred(graphrep(sp)) isa NautyDiGraph{UInt64}
+    end
+    @test graphrep(patchy32) == graphrep(patchy)
+
     # both representations give the same polyforms
     canonids(polys) = sort!([canonical_id(NautyDiGraph(graphrep(p))) for p in polys])
     sizes(polys) = sort!([(nparticles(p), symmetrynumber(p)) for p in polys])

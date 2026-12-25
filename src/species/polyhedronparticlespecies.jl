@@ -4,7 +4,7 @@
 A 3D convex polyhedron with one binding site per face.
 """
 struct PolyhedronParticleSpecies{F,B<:BindingSite} <: ParticleSpecies{3,B}
-    g::NautyDiGraph
+    g::_DenseGraph
     sites::Vector{B}
     polyhedron::Polyhedron{F}
     twists::Vector{F}

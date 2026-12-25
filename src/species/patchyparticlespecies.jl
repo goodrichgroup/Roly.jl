@@ -4,7 +4,7 @@
 A `D`-dimensional sphere of radius `r` with binding sites on its surface.
 """
 struct PatchyParticleSpecies{D,F,B<:BindingSite} <: ParticleSpecies{D,B}
-    g::NautyDiGraph
+    g::_DenseGraph
     sites::Vector{B}
     r::F
     twists::Vector{F}
@@ -49,6 +49,7 @@ function PatchyParticleSpecies(
     F = float(eltype(first(patch_positions)))
     r = F(r)
     n = length(patch_positions)
+    g isa _DenseGraph || (g = _DenseGraph(g))
 
     length(vertices) == n || throw(ArgumentError("expected $n vertex ranges, one per patch, got $(length(vertices))"))
     # Vertices owned by no patch are allowed: an encoding may carry structural ones, as the
