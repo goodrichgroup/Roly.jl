@@ -3,20 +3,26 @@ using Roly: sat_overlap, edgenormals
 
 @testset "utils" begin
     # is_cutset
+    for G in (NautyGraph, SpNautyGraph)
+        g = G(3)
+        add_edge!(g, 1, 2)
+        add_edge!(g, 2, 3)
+
+        @test is_cutset(g, [2]) == true
+        @test is_cutset(g, [1]) == false
+
+        add_edge!(g, 1, 3)
+
+        @test is_cutset(g, [2]) == false
+        @test is_cutset(g, [1, 2]) == false
+        @test is_cutset(g, [1, 2, 3]) == false
+    end
+
+    # blockdiag!
     g = NautyGraph(3)
     add_edge!(g, 1, 2)
     add_edge!(g, 2, 3)
-
-    @test is_cutset(g, [2]) == true
-    @test is_cutset(g, [1]) == false
-
     add_edge!(g, 1, 3)
-
-    @test is_cutset(g, [2]) == false
-    @test is_cutset(g, [1, 2]) == false
-    @test is_cutset(g, [1, 2, 3]) == false
-
-    # blockdiag!
     h = NautyGraph(; vertex_labels=[1,2,3,4])
     add_edge!(h, 1, 3)
     add_edge!(h, 2, 4)
@@ -78,11 +84,13 @@ end
     @test canonized == reference
 
     # nauty overwrites the buffer in every run, so each task has its own
-    @test _nautybuffer(g) === _nautybuffer(g)
-    @test fetch(Threads.@spawn _nautybuffer(g)) !== _nautybuffer(g)
+    for h in (g, SpNautyDiGraph(g))
+        @test _nautybuffer(h) === _nautybuffer(h)
+        @test fetch(Threads.@spawn _nautybuffer(h)) !== _nautybuffer(h)
+    end
 
     # a graph of another type gets a new buffer
-    for G in (NautyGraph, SpNautyDiGraph)
+    for G in (NautyGraph, SpNautyGraph)
         h = G(4)
         add_edge!(h, 1, 2)
         add_edge!(h, 2, 3)
