@@ -18,7 +18,6 @@ end
 Construct a `D`-dimensional sphere of radius `r` with binding sites on its surface.
 
 General constructor, taking the particle's symmetry as the graph encoding `g`.
-A `NautyDiGraph` is converted to a `SpNautyDiGraph`.
 
   - `patch_positions`, `patch_twists`: where each patch sits and how its frame is turned about
     its own normal, see [`normal_pose`](@ref).

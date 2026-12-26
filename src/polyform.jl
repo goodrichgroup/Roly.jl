@@ -39,7 +39,6 @@ Create a single-particle polyform, consisting of species `i` of `rules`.
 function Polyform(rules::BindingRules{D}, i::Integer) where {D}
     P = posetype(rules)
     ps = species(rules, i)
-    # A species may define its graph with another graph type, which is converted here.
     g = SpNautyDiGraph(graphrep(ps))
     part = Particle(rules, i; leadingvertex=1)
     cvs = collect(Int, first(_canonize!(g)))
