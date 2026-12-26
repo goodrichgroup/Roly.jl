@@ -1,5 +1,5 @@
 mutable struct PolyformAux{BS<:BindingSite}
-    seen::Set{NautyDiGraph}
+    seen::Set{SpNautyDiGraph}
     attachments::Vector{Tuple{BS,SpeciesSiteLoc,BondTwist}}
 end
 Base.copy(polyaux::PolyformAux) = typeof(polyaux)(copy(polyaux.seen), copy(polyaux.attachments))
@@ -128,7 +128,7 @@ function polyenum(f, rules::BindingRules; maxsize=Inf, maxpolys=Inf,
     checkbounded && _checkbounded(rules)
     v₀ = Polyform(rules)
     BS = sitetype(rules)
-    aux = PolyformAux{BS}(Set{NautyDiGraph}(), Tuple{BS,SpeciesSiteLoc,BondTwist}[])
+    aux = PolyformAux{BS}(Set{SpNautyDiGraph}(), Tuple{BS,SpeciesSiteLoc,BondTwist}[])
     rsys = RSSystem(ls!, adj!, v₀; aux)
 
     frs = isnothing(f) ? nothing : (v, _) -> f(v, nparticles(v))

@@ -394,7 +394,7 @@ function graphrep(rules::BindingRules)
     end
 
     vertex_labels = [zeros(Cint, ns); ones(Cint, nb)]
-    g = NautyDiGraph(A; vertex_labels)
+    g = SpNautyDiGraph(A; vertex_labels)
     return g
 end
 

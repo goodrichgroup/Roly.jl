@@ -154,6 +154,7 @@ Every automorphism of this graph must correspond to a rotation of the particle, 
 The vertex labels of the graph carry the symmetry classes of the sites, so that rotations which would carry a site onto a site of a different color are excluded.
 
 In 2D the standard choice is a directed cycle with one vertex per site, which [`cycleencoding`](@ref) constructs.
+By default, Roly.jl represents species and polyforms by sparse graphs (`SpNautyDiGraph`).
 The labels are best derived with [`siteorbits`](@ref), which places two sites in the same class exactly when a rotation of the shape carries one onto the other and the two have the same color.
 Each [`BindingSite`](@ref) records the graph vertices it owns, so a site on vertex `i` is constructed as `BindingSite(pose, color, i:i, ...)`.
 Species in 3D, whose faces can bond in several orientations, need a richer graph in which a site owns several vertices.
@@ -177,7 +178,7 @@ The type parameters `{2,B}` declare the species two-dimensional and let Roly.jl 
 
 ```julia
 struct Rectangle{F,B<:BindingSite} <: ParticleSpecies{2,B}
-    g::NautyDiGraph
+    g::SpNautyDiGraph
     sites::Vector{B}
     corners::Vector{SVector{2,F}}
     width::F

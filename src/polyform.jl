@@ -27,7 +27,7 @@ Create an empty polyform containing no particles.
 """
 function Polyform(rules::BindingRules{D}) where {D}
     P = posetype(rules)
-    g = NautyDiGraph(0)
+    g = SpNautyDiGraph(0)
     return Polyform{D,Particle{P},typeof(rules),typeof(g)}(g, 1, Int[], Int[], Particle{P}[], rules)
 end
 
@@ -39,7 +39,7 @@ Create a single-particle polyform, consisting of species `i` of `rules`.
 function Polyform(rules::BindingRules{D}, i::Integer) where {D}
     P = posetype(rules)
     ps = species(rules, i)
-    g = copy(graphrep(ps))
+    g = SpNautyDiGraph(graphrep(ps))
     part = Particle(rules, i; leadingvertex=1)
     cvs = collect(Int, first(_canonize!(g)))
     return Polyform{D,Particle{P},typeof(rules),typeof(g)}(g, symmetrynumber(ps), cvs, invperm(cvs), [part], rules)
@@ -250,9 +250,7 @@ it has a neighbor outside `part`'s own block of vertices.
 """
 function _isbound_vertex(p::Polyform, part::Particle, v::Integer; canonidxs::Bool)
     own = graphvertices(part, bindingrules(p))
-    neighs = NautyGraphs.adjrow(graphrep(p), canonidxs ? v : tocanon(p, v))
-    for w in eachindex(neighs)
-        neighs[w] || continue
+    for w in outneighbors(graphrep(p), canonidxs ? v : tocanon(p, v))
         toorig(p, w) in own || return true
     end
     return false
@@ -822,7 +820,7 @@ function recast(poly::Polyform{D}, rules::BindingRules; substitutions=Dict()) wh
 
     parts = _substitute_particles(poly, subs)
     contacts = Contact[]
-    g = NautyDiGraph(0)
+    g = SpNautyDiGraph(0)
     for (i, sp) in enumerate(parts)
         placed = view(parts, 1:(i - 1))
         overlap, cts = _overlap_and_contacts(placed, sp, rules)
