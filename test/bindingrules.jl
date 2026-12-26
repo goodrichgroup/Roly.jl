@@ -160,7 +160,7 @@ using StaticArrays: SVector
     # check that representatives are enough, and everything else is just duplicates
     function children(poly, sitesof)
         rules = Roly.bindingrules(poly)
-        out = Set{NautyDiGraph}()
+        out = Set{typeof(graphrep(poly))}()
         for orig_v in poly.canon2orig
             part = Roly.particle_from_leadingvertex(poly, orig_v)
             isnothing(part) && continue

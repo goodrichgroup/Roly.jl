@@ -3,20 +3,26 @@ using Roly: sat_overlap, edgenormals
 
 @testset "utils" begin
     # is_cutset
+    for G in (NautyGraph, SpNautyGraph)
+        g = G(3)
+        add_edge!(g, 1, 2)
+        add_edge!(g, 2, 3)
+
+        @test is_cutset(g, [2]) == true
+        @test is_cutset(g, [1]) == false
+
+        add_edge!(g, 1, 3)
+
+        @test is_cutset(g, [2]) == false
+        @test is_cutset(g, [1, 2]) == false
+        @test is_cutset(g, [1, 2, 3]) == false
+    end
+
+    # blockdiag!
     g = NautyGraph(3)
     add_edge!(g, 1, 2)
     add_edge!(g, 2, 3)
-
-    @test is_cutset(g, [2]) == true
-    @test is_cutset(g, [1]) == false
-
     add_edge!(g, 1, 3)
-
-    @test is_cutset(g, [2]) == false
-    @test is_cutset(g, [1, 2]) == false
-    @test is_cutset(g, [1, 2, 3]) == false
-
-    # blockdiag!
     h = NautyGraph(; vertex_labels=[1,2,3,4])
     add_edge!(h, 1, 3)
     add_edge!(h, 2, 4)
@@ -64,7 +70,7 @@ using Roly: sat_overlap, edgenormals
 end
 
 @testset "canonization with the buffer of the task" begin
-    g = NautyDiGraph(6; vertex_labels=[2, 1, 2, 1, 3, 3])
+    g = SpNautyDiGraph(6; vertex_labels=[2, 1, 2, 1, 3, 3])
     for (u, v) in ((1, 2), (2, 3), (3, 4), (4, 1), (5, 1), (6, 3))
         add_edge!(g, u, v)
     end
@@ -82,7 +88,7 @@ end
     @test fetch(Threads.@spawn _nautybuffer(g)) !== _nautybuffer(g)
 
     # a graph of another type gets a new buffer
-    for G in (NautyGraph, SpNautyDiGraph)
+    for G in (NautyDiGraph, NautyGraph, SpNautyGraph)
         h = G(4)
         add_edge!(h, 1, 2)
         add_edge!(h, 2, 3)
