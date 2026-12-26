@@ -48,11 +48,8 @@ function MetaParticleSpecies(poly::Polyform{D}, sites; colors=nothing) where {D}
         part = poly.particles[p]
         1 <= k <= nsites(part, rules) ||
             throw(ArgumentError("particle $p has $(nsites(part, rules)) sites, so ($p, $k) is out of range"))
-        ParticleSiteLoc(p, k) in exposable || throw(
-            ArgumentError(
-                "site ($p, $k) is bound inside the polyform; a bond already consumes it, so it cannot be exposed"
-            ),
-        )
+        ParticleSiteLoc(p, k) in exposable ||
+            throw(ArgumentError("site ($p, $k) is bound inside the polyform; a bond already consumes it, so it cannot be exposed"))
         return bindingsite(part, rules, k)
     end
 
@@ -72,30 +69,29 @@ function MetaParticleSpecies(poly::Polyform{D}, sites; colors=nothing) where {D}
     orbits = siteorbits(poses, sitesyms, cols; group)
     stabs = stabilizerorders(poses, sitesyms, cols; group)
     metasites = map(1:n) do i
-        return BindingSite(
-            open[i].pose,
-            cols[i],
-            open[i].vertices,
-            open[i].touching_tolerance,
-            open[i].alignment_tolerance,
-            open[i].sitesym,
-            stabs[i],
-            open[i].locking,
-        )
+        return BindingSite(open[i].pose,
+                           cols[i],
+                           open[i].vertices,
+                           open[i].touching_tolerance,
+                           open[i].alignment_tolerance,
+                           open[i].sitesym,
+                           stabs[i],
+                           open[i].locking)
     end
     _labelsites!(g, metasites, orbits)
 
     F = numtype(poly)
     rmax = maximum(poly.particles; init=zero(F)) do part
-        norm(part.pose.x) + bounding_radius(species(rules, speciesindex(part)))
+        return norm(part.pose.x) + bounding_radius(species(rules, speciesindex(part)))
     end
 
-    return check_encoding(
-        MetaParticleSpecies{D,F,eltype(metasites),typeof(g),typeof(poly)}(
-            g, metasites, [ParticleSiteLoc(p, k) for (p, k) in picks], copy(poly), convert(F, rmax),
-            sqrt(eps(F)) * convert(F, rmax)
-        ),
-    )
+    return check_encoding(MetaParticleSpecies{D,F,eltype(metasites),typeof(g),typeof(poly)}(g, metasites,
+                                                                                            [ParticleSiteLoc(p, k)
+                                                                                             for (p, k) in picks],
+                                                                                            copy(poly),
+                                                                                            convert(F, rmax),
+                                                                                            sqrt(eps(F)) *
+                                                                                            convert(F, rmax)))
 end
 
 # candidate rotation symmetries, which is the symmetry of the underlying polyform.
@@ -104,7 +100,8 @@ _rotationcandidates(ps::MetaParticleSpecies) = rotationgroup(polyform(ps))
 
 function _sitegeometry(ps::MetaParticleSpecies)
     c = rotationcenter(polyform(ps))
-    return ([translate(s.pose, -c) for s in ps.sites], [s.sitesym for s in ps.sites], [sitelabel(ps, i) for i in 1:nsites(ps)])
+    return ([translate(s.pose, -c) for s in ps.sites], [s.sitesym for s in ps.sites],
+            [sitelabel(ps, i) for i in 1:nsites(ps)])
 end
 
 # Label every open-site vertex by its symmetry orbit, placed above every interior label.
@@ -120,11 +117,13 @@ function _labelsites!(g, sites, orbits)
 end
 
 function Base.show(io::Core.IO, ps::MetaParticleSpecies)
-    print(io, "$(dimension(ps))d MetaParticleSpecies[", nparticles(ps.poly), " particles, ", nsites(ps), " sites]")
+    return print(io, "$(dimension(ps))d MetaParticleSpecies[", nparticles(ps.poly), " particles, ", nsites(ps),
+                 " sites]")
 end
 
-Base.copy(ps::MetaParticleSpecies) =
-    typeof(ps)(copy(ps.g), copy(ps.sites), copy(ps.exposed), copy(ps.poly), ps.rmax, ps.skin)
+function Base.copy(ps::MetaParticleSpecies)
+    return typeof(ps)(copy(ps.g), copy(ps.sites), copy(ps.exposed), copy(ps.poly), ps.rmax, ps.skin)
+end
 
 graphrep(ps::MetaParticleSpecies) = ps.g
 nsites(ps::MetaParticleSpecies) = length(ps.sites)
@@ -140,12 +139,10 @@ together with that polyform's binding rules, its exposed sites as `[particle, si
 their colors.
 """
 function todict(ps::MetaParticleSpecies)
-    return Dict{String,Any}(
-        "type" => _typetag(ps),
-        "polyform" => todict(ps.poly; rules=true),
-        "exposed" => [[l.particle, l.site] for l in ps.exposed],
-        "colors" => [color(b) for b in ps.sites],
-    )
+    return Dict{String,Any}("type" => _typetag(ps),
+                            "polyform" => todict(ps.poly; rules=true),
+                            "exposed" => [[l.particle, l.site] for l in ps.exposed],
+                            "colors" => [color(b) for b in ps.sites])
 end
 
 """
@@ -239,10 +236,9 @@ function BindingRules(pss::AbstractVector{<:MetaParticleSpecies})
         throw(ArgumentError("These meta particle species carry colors the original polyforms' rules do not have."))
 
     # Each unordered pair of sites once: within a species from `i` on, across species all of them.
-    rows = [
-        [a, i, b, j] for a in eachindex(pss) for i in eachindex(cols[a]) for b in a:length(pss) for
-        j in (a == b ? i : 1):length(cols[b]) if intmat[cols[a][i], cols[b][j]]
-    ]
+    rows = [[a, i, b, j] for a in eachindex(pss) for i in eachindex(cols[a]) for b in a:length(pss)
+            for
+            j in (a == b ? i : 1):length(cols[b]) if intmat[cols[a][i], cols[b][j]]]
     bonds = isempty(rows) ? zeros(Int, 0, 4) : permutedims(reduce(hcat, rows))
     return BindingRules(bonds, pss)
 end

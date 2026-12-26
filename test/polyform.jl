@@ -159,7 +159,6 @@ using Roly: Polyform, nparticles, nsites, bindingrules, symmetrynumber, dimensio
         @test count(!isnothing, owned) == nsites(disk)
     end
 
-
     @testset "cangrow" begin
         # A structure can grow unless every attachment the rules allow is geometrically refused,
         # which is exactly what `raise!` decides, so the two have to agree everywhere.
@@ -179,11 +178,9 @@ using Roly: Polyform, nparticles, nsites, bindingrules, symmetrynumber, dimensio
             return n
         end
 
-        for rules in (
-            BindingRules([1 3 2 3; 2 2 3 2; 2 1 4 1; 3 1 4 1], UnitTriangle),
-            BindingRules([1 1 1 3], UnitSquare),
-            BindingRules([1 1 1 2], UnitTetrahedron),
-        )
+        for rules in (BindingRules([1 3 2 3; 2 2 3 2; 2 1 4 1; 3 1 4 1], UnitTriangle),
+                      BindingRules([1 1 1 3], UnitSquare),
+                      BindingRules([1 1 1 2], UnitTetrahedron))
             polys = filter!(p -> nparticles(p) > 0, polygen(rules; maxsize=5))
             @test !isempty(polys)
             for poly in polys
@@ -199,11 +196,9 @@ using Roly: Polyform, nparticles, nsites, bindingrules, symmetrynumber, dimensio
         # A candidate is judged against the whole polyform, so the contact policy reaches every
         # particle it lands against. Relaxing the policy can only ever let more attachments
         # through, never fewer.
-        for rules in (
-            BindingRules([1 1 1 2], UnitSquare),
-            BindingRules([1 3 2 3; 2 2 3 2; 2 1 4 1; 3 1 4 1], UnitTriangle),
-            BindingRules([1 1 1 2], UnitCube),
-        )
+        for rules in (BindingRules([1 1 1 2], UnitSquare),
+                      BindingRules([1 3 2 3; 2 2 3 2; 2 1 4 1; 3 1 4 1], UnitTriangle),
+                      BindingRules([1 1 1 2], UnitCube))
             for poly in filter!(p -> nparticles(p) > 0, polygen(rules; maxsize=4))
                 strict = cangrow(poly)
                 lax = cangrow(poly; allow_noninteracting=true, allow_misaligned=true)
@@ -223,5 +218,4 @@ using Roly: Polyform, nparticles, nsites, bindingrules, symmetrynumber, dimensio
         # Nothing the enumeration found is larger than a terminal one it contains.
         @test maximum(nparticles, terminal) == maximum(nparticles, polys)
     end
-
 end

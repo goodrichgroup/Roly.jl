@@ -1,24 +1,20 @@
 function _disk_marker(r::Real)
-    return BezierPath([
-        MoveTo(Point2f(r, 0)),
-        EllipticalArc(Point2f(0, 0), r, r, 0, 0, 2π),
-        ClosePath(),
-    ])
+    return BezierPath([MoveTo(Point2f(r, 0)),
+                       EllipticalArc(Point2f(0, 0), r, r, 0, 0, 2π),
+                       ClosePath()])
 end
 
-function plot_particlespecies!(
-    ax,
-    spcs::PatchyParticleSpecies{2,F},
-    pose::Pose=Pose{2,F}();
-    sitecolor=nothing,
-    speciesindex=nothing,
-    rules=nothing,
-    siteradius=0.25spcs.r,
-    strokewidth=2,
-    strokecolor=:black,
-    alpha=1,
-    kwargs...,
-) where {F}
+function plot_particlespecies!(ax,
+                               spcs::PatchyParticleSpecies{2,F},
+                               pose::Pose=Pose{2,F}();
+                               sitecolor=nothing,
+                               speciesindex=nothing,
+                               rules=nothing,
+                               siteradius=0.25spcs.r,
+                               strokewidth=2,
+                               strokecolor=:black,
+                               alpha=1,
+                               kwargs...) where {F}
     n = nsites(spcs)
     r = spcs.r
 
@@ -64,16 +60,14 @@ function _spheremesh!(pts, tris, cols, center, r::Real, color; nlat::Int=18, nlo
     return nothing
 end
 
-function particlemesh(
-    spcs::PatchyParticleSpecies{3,F},
-    pose::Pose=Pose{3,F}();
-    sitecolor=nothing,
-    speciesindex=nothing,
-    rules=nothing,
-    siteradius=0.25spcs.r,
-    patch_alpha=0.85,
-    kwargs...,
-) where {F}
+function particlemesh(spcs::PatchyParticleSpecies{3,F},
+                      pose::Pose=Pose{3,F}();
+                      sitecolor=nothing,
+                      speciesindex=nothing,
+                      rules=nothing,
+                      siteradius=0.25spcs.r,
+                      patch_alpha=0.85,
+                      kwargs...) where {F}
     si, _, colors, _ = _resolve_colors(spcs, speciesindex, rules, sitecolor)
     pts, tris, cols = Point3f[], NTuple{3,Int}[], RGBAf[]
 
@@ -84,17 +78,14 @@ function particlemesh(
     _spheremesh!(pts, tris, cols, Point3f(pose.x), Float32(spcs.r), body)
     for i in 1:nsites(spcs)
         x = Point3f(pose * bindingsite(spcs, i).pose.x)
-        _spheremesh!(
-            pts, tris, cols, x, Float32(siteradius), RGBAf(colors[i], patch_alpha);
-            nlat=12, nlon=18,
-        )
+        _spheremesh!(pts, tris, cols, x, Float32(siteradius), RGBAf(colors[i], patch_alpha);
+                     nlat=12, nlon=18)
     end
     return pts, tris, cols
 end
 
-function plot_particlespecies!(
-    ax, spcs::PatchyParticleSpecies{3,F}, pose::Pose=Pose{3,F}(); shading=NoShading, kwargs...
-) where {F}
+function plot_particlespecies!(ax, spcs::PatchyParticleSpecies{3,F}, pose::Pose=Pose{3,F}(); shading=NoShading,
+                               kwargs...) where {F}
     pts, tris, cols = particlemesh(spcs, pose; kwargs...)
     mesh!(ax, pts, _facematrix(tris); color=cols, shading)
     return nothing

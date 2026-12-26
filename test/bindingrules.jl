@@ -91,42 +91,37 @@ using StaticArrays: SVector
                                 [SVector(f * c[1], c[2]) for c in ps.corners],
                                 ps.rmin, ps.rmax, ps.skin)
     sides(p) = [i for i in 1:nfaces(p) if abs(facenormal(p, i)[3]) < 1e-8]
-    faced(p, sticky; kw...) =
-        PolyhedronParticleSpecies(p; colors=[i in sticky ? 1 : 2 for i in 1:nfaces(p)], kw...)
+    faced(p, sticky; kw...) = PolyhedronParticleSpecies(p; colors=[i in sticky ? 1 : 2 for i in 1:nfaces(p)], kw...)
 
     # A system is on-lattice when every species tiles space at one size and no bond can leave
     # the tiling.
-    for (name, rules) in [
-        ("squares",             BindingRules([1 1 1 1], poly(4))),
-        ("triangles",           BindingRules([1 1 1 1], poly(3))),
-        ("hexagons",            BindingRules([1 1 1 1], poly(6))),
-        ("squares, 2 species",  BindingRules([1 1 2 1], [poly(4), poly(4)])),
-    ]
+    for (name, rules) in [("squares", BindingRules([1 1 1 1], poly(4))),
+                          ("triangles", BindingRules([1 1 1 1], poly(3))),
+                          ("hexagons", BindingRules([1 1 1 1], poly(6))),
+                          ("squares, 2 species", BindingRules([1 1 2 1], [poly(4), poly(4)]))]
         @test rules._onlattice
     end
 
     # test for non-tiling
-    for (name, rules) in [
-        ("pentagons",           BindingRules([1 1 2 1], [poly(5), poly(5)])),
-        ("squares, two sizes",  BindingRules([1 1 2 1], [poly(4), poly(4, 2.0)])),
-        # Tile together, but five triangles and a square close a ring at 390 degrees, so two
-        # cells overlap with their centers apart.
-        ("squares + triangles", BindingRules([1 1 2 1], [poly(4), poly(3)])),
-        # Equal bounding radius, different edge: comparing radii would call this one lattice.
-        ("square + big triangle", BindingRules([1 1 2 1],
-                                      [poly(4), poly(3, sqrt(2) / sqrt(3) * 2)])),
-        # `corners` is a field, so a caller can build a species the constructor never would.
-        # Four sites and the right inradius are not enough; the shape has to be regular.
-        ("stretched square",    BindingRules([1 1 1 1], stretch(poly(4), 1.4))),
-        # 3D does not opt in.
-        ("polycubes",           BindingRules([1 1 1 1], faced(Cube(), 1:6))),
-        ("square prisms",       BindingRules([1 1 1 1], faced(Prism(4, 1.0; h=2.0),
-                                                             sides(Prism(4, 1.0; h=2.0))))),
-        ("tetrahedra",          BindingRules([1 1 1 1],
-                                    PolyhedronParticleSpecies(Tetrahedron(); colors=fill(1, 4)))),
-        ("patchy disks",        BindingRules([1 1 1 1],
-                                    PatchyDisk([0.0, 2π/3, 4π/3]; colors=fill(1, 3)))),
-    ]
+    for (name, rules) in [("pentagons", BindingRules([1 1 2 1], [poly(5), poly(5)])),
+                          ("squares, two sizes", BindingRules([1 1 2 1], [poly(4), poly(4, 2.0)])),
+                          # Tile together, but five triangles and a square close a ring at 390 degrees, so two
+                          # cells overlap with their centers apart.
+                          ("squares + triangles", BindingRules([1 1 2 1], [poly(4), poly(3)])),
+                          # Equal bounding radius, different edge: comparing radii would call this one lattice.
+                          ("square + big triangle", BindingRules([1 1 2 1],
+                                                                 [poly(4), poly(3, sqrt(2) / sqrt(3) * 2)])),
+                          # `corners` is a field, so a caller can build a species the constructor never would.
+                          # Four sites and the right inradius are not enough; the shape has to be regular.
+                          ("stretched square", BindingRules([1 1 1 1], stretch(poly(4), 1.4))),
+                          # 3D does not opt in.
+                          ("polycubes", BindingRules([1 1 1 1], faced(Cube(), 1:6))),
+                          ("square prisms", BindingRules([1 1 1 1], faced(Prism(4, 1.0; h=2.0),
+                                                                          sides(Prism(4, 1.0; h=2.0))))),
+                          ("tetrahedra", BindingRules([1 1 1 1],
+                                                      PolyhedronParticleSpecies(Tetrahedron(); colors=fill(1, 4)))),
+                          ("patchy disks", BindingRules([1 1 1 1],
+                                                        PatchyDisk([0.0, 2π/3, 4π/3]; colors=fill(1, 3))))]
         @test !rules._onlattice
     end
 
@@ -142,7 +137,7 @@ using StaticArrays: SVector
         @test !slow._onlattice
         @test [polyenum(slow; maxsize=i).n for i in eachindex(want)] == counts
     end
-    
+
     # orbit testing
 
     # A cube with every face alike has one orbit of six sites, so six compatible mates collapse
@@ -182,14 +177,13 @@ using StaticArrays: SVector
     end
 
     p3 = Prism(3, 1.0; h=2.0)
-    systems = [
-        ("cubes",     alike),
-        ("prisms",    BindingRules([1 first(sides(p3)) 1 first(sides(p3))],
-                          PolyhedronParticleSpecies(p3;
-                              colors=[i in sides(p3) ? 1 : 2 for i in 1:nfaces(p3)]))),
-        ("hexagons",  BindingRules([1 1 1 1], PolygonParticleSpecies(6, 1.0; colors=fill(1, 6)))),
-        ("triangles", BindingRules([1 1 1 1], PolygonParticleSpecies(3, 1.0; colors=fill(1, 3)))),
-    ]
+    systems = [("cubes", alike),
+               ("prisms",
+                BindingRules([1 first(sides(p3)) 1 first(sides(p3))],
+                             PolyhedronParticleSpecies(p3;
+                                                       colors=[i in sides(p3) ? 1 : 2 for i in 1:nfaces(p3)]))),
+               ("hexagons", BindingRules([1 1 1 1], PolygonParticleSpecies(6, 1.0; colors=fill(1, 6)))),
+               ("triangles", BindingRules([1 1 1 1], PolygonParticleSpecies(3, 1.0; colors=fill(1, 3))))]
     for (name, rules) in systems
         poly = Polyform(rules, 1)
         for _ in 1:3     # monomer, then grow, so the host is asymmetric in later rounds too
@@ -198,7 +192,8 @@ using StaticArrays: SVector
             for (site, loc, r) in collect_attachments(poly)
                 trial = copy(poly)
                 ismissing(raise!(trial, site, loc, r)) && continue
-                nxt = trial; break
+                nxt = trial
+                break
             end
             isnothing(nxt) && break
             poly = nxt
@@ -207,7 +202,7 @@ using StaticArrays: SVector
 
     # Constructor from an interaction matrix (round-trip via intmat).
     ref = BindingRules([1 1 1 3; 1 2 1 4], UnitSquare)
-    im  = Matrix{Bool}(interactionmatrix(ref))
+    im = Matrix{Bool}(interactionmatrix(ref))
     reconstructed = BindingRules(im, UnitSquare)
     @test interactionmatrix(reconstructed) == interactionmatrix(ref)
     @test nbonds(reconstructed) == nbonds(ref)
@@ -215,7 +210,7 @@ using StaticArrays: SVector
 
     # Multi-species intmat round-trip.
     ref2 = BindingRules([1 1 2 1], UnitTriangle)  # 2 species x 3 sites = 6 colors
-    im2  = Matrix{Bool}(interactionmatrix(ref2))
+    im2 = Matrix{Bool}(interactionmatrix(ref2))
     reconstructed2 = BindingRules(im2, [copy(UnitTriangle) for _ in 1:nspecies(ref2)])
     @test interactionmatrix(reconstructed2) == interactionmatrix(ref2)
     @test bonded_colors(reconstructed2) == bonded_colors(ref2)

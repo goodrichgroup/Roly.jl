@@ -21,9 +21,7 @@
     @test render(PolygonParticleSpecies(reverse(rect.corners))) isa Figure
 
     # A 3D polyform, drawn particle by particle at its bonded pose.
-    opposite(p, i) = findfirst(
-        j -> isapprox(dot(facenormal(p, i), facenormal(p, j)), -1; atol=1e-8), 1:nfaces(p)
-    )
+    opposite(p, i) = findfirst(j -> isapprox(dot(facenormal(p, i), facenormal(p, j)), -1; atol=1e-8), 1:nfaces(p))
     pairs = unique([minmax(i, opposite(Cube(), i)) for i in 1:6])
     rules = BindingRules(reduce(vcat, [[1 a 1 b] for (a, b) in pairs]), cube)
     polys = polygen(rules; maxsize=3)
@@ -65,7 +63,8 @@
     @test meshalpha(polyformplot!(ax3, polys[end]; alpha=0.5)) ≈ 0.5 .* meshalpha(polyformplot!(ax3, polys[end]))
 
     # `sitecolor` and `border` reach the mesh of a polyhedron
-    @test all(c -> ext.RGBf(c) == ext.RGBf(ext._shade(ext.INERT_COLOR, 0.35)) || ext.RGBf(c) == ext.RGBf(ext.INERT_COLOR),
+    @test all(c -> ext.RGBf(c) == ext.RGBf(ext._shade(ext.INERT_COLOR, 0.35)) ||
+                   ext.RGBf(c) == ext.RGBf(ext.INERT_COLOR),
               only(polyformplot!(ax3, cube; sitecolor=(_, i) -> ext.INERT_COLOR).plots).color[])
     @test ext.particlemesh(cube; border=0.2)[1] != ext.particlemesh(cube)[1]
 
@@ -131,9 +130,7 @@
         @test (colors[i] == ext.INERT_COLOR) == !bonding[i]
     end
     # A polyhedron keeps the species hue throughout and separates by tint instead.
-    _, pal, colors, _ = ext._resolve_colors(
-        cube, 1, rules, nothing; bond_tint=ext.FACE_TINT, inert_color=nothing
-    )
+    _, pal, colors, _ = ext._resolve_colors(cube, 1, rules, nothing; bond_tint=ext.FACE_TINT, inert_color=nothing)
     for i in 1:nsites(cube)
         want = ext._tint(pal[i], bonding[i] ? ext.FACE_TINT : ext.BODY_TINT)
         @test colors[i] == want

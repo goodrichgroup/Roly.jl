@@ -58,7 +58,6 @@ end
 const _KEYPRIORITY = Dict("contenttype" => 1, "formatversion" => 2, "rolyversion" => 3, "rules" => 4, "type" => 5)
 _keyorder(k) = (get(_KEYPRIORITY, k, 100), k)
 
-
 """
     fromfile(file; format=nothing)
 
@@ -74,33 +73,29 @@ function fromfile(file::AbstractString; format=nothing)
     contenttype = get(d, "contenttype", nothing)
     (contenttype isa AbstractString && startswith(contenttype, "roly/")) ||
         throw(ArgumentError("$file is not a Roly file."))
-    d["formatversion"] <= _FILEVERSION || throw(
-        ArgumentError(
-            "Format too new: $file was written in file format version $(d["formatversion"]). This version of Roly can only " *
-            "read up to version $_FILEVERSION.",
-        ),
-    )
+    d["formatversion"] <= _FILEVERSION ||
+        throw(ArgumentError("Format too new: $file was written in file format version $(d["formatversion"]). This version of Roly can only " *
+                            "read up to version $_FILEVERSION."))
 
     rules = fromdict(BindingRules, d["rules"])
     content = Symbol(chopprefix(contenttype, "roly/"))
     content == :rulesonly && return rules
     content == :polysingle && return fromdict(Polyform, d["polyform"]; rules)
     content == :polylist && return [fromdict(Polyform, p; rules) for p in d["polyforms"]]
-    throw(ArgumentError("$file holds content of type $contenttype, which this version of Roly cannot read."))
+    return throw(ArgumentError("$file holds content of type $contenttype, which this version of Roly cannot read."))
 end
 
 function _fileheader(content::Symbol)
-    return Dict{String,Any}(
-        "contenttype" => "roly/$content",
-        "formatversion" => _FILEVERSION,
-        "rolyversion" => string(pkgversion(@__MODULE__)),
-    )
+    return Dict{String,Any}("contenttype" => "roly/$content",
+                            "formatversion" => _FILEVERSION,
+                            "rolyversion" => string(pkgversion(@__MODULE__)))
 end
 
 _filecontent(rules::BindingRules) = merge!(_fileheader(:rulesonly), Dict("rules" => todict(rules)))
 
 function _filecontent(p::Polyform)
-    return merge!(_fileheader(:polysingle), Dict("rules" => todict(bindingrules(p)), "polyform" => todict(p; rules=false)))
+    return merge!(_fileheader(:polysingle),
+                  Dict("rules" => todict(bindingrules(p)), "polyform" => todict(p; rules=false)))
 end
 
 function _filecontent(ps::AbstractVector{<:Polyform})
@@ -112,10 +107,10 @@ function _filecontent(ps::AbstractVector{<:Polyform})
                   Dict("rules" => todict(rules), "polyforms" => [todict(p; rules=false) for p in ps]))
 end
 
-
 function _fileformat(file::AbstractString, format)
     if !isnothing(format)
-        format in (:toml, :jld2) || throw(ArgumentError("The file format has to be :toml or :jld2, not $(repr(format))."))
+        format in (:toml, :jld2) ||
+            throw(ArgumentError("The file format has to be :toml or :jld2, not $(repr(format))."))
         return format
     end
     return lowercase(last(splitext(file))) in (".rlyb", ".jld2") ? :jld2 : :toml

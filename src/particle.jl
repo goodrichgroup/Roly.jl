@@ -26,11 +26,10 @@ end
 
 Base.:*(p, part::Particle) = typeof(part)(p * part.pose, part.leadingvertex, part.speciesindex)
 Base.:*(part::Particle, p) = typeof(part)(part.pose * p, part.leadingvertex, part.speciesindex)
-translate(part::Particle, v) =
-    typeof(part)(translate(part.pose, v), part.leadingvertex, part.speciesindex)
+translate(part::Particle, v) = typeof(part)(translate(part.pose, v), part.leadingvertex, part.speciesindex)
 
-@inline graphvertices(p::Particle, rules::BindingRules) =
-    (1:nv(graphrep(species(rules, p.speciesindex)))) .+ (p.leadingvertex - 1)
+@inline graphvertices(p::Particle, rules::BindingRules) = (1:nv(graphrep(species(rules, p.speciesindex)))) .+
+                                                          (p.leadingvertex - 1)
 
 """
     leadingvertex(p::Particle)
@@ -115,11 +114,11 @@ checking for overlaps.
 isconvex(p::Particle, rules::BindingRules) = isconvex(species(rules, p.speciesindex))
 
 function Base.show(io::Core.IO, p::Particle)
-    print(io, "Particle[si=$(p.speciesindex), lv=$(p.leadingvertex)]")
+    return print(io, "Particle[si=$(p.speciesindex), lv=$(p.leadingvertex)]")
 end
 function Base.show(io::Core.IO, ::MIME"text/plain", p::Particle)
     print(io, "Particle:\n")
     print(io, " - speciesindex: $(p.speciesindex)\n")
     print(io, " - leadingvertex: $(p.leadingvertex)\n")
-    print(io, " - pose: $(p.pose)")
+    return print(io, " - pose: $(p.pose)")
 end

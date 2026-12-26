@@ -7,7 +7,7 @@ import Roly: species, bindingrules, polyformplot, polyformplot!, render
 import Roly: Pose
 import Roly: corners, faces, facevertices, nfaces, facecentroid, facenormal, polyhedron, bounding_radius
 
-@recipe PolyformPlot (poly, ) begin
+@recipe PolyformPlot (poly,) begin
     "Binding rules of a bare species. Sites that no bond of the rules can use are drawn as inert."
     bindingrules = nothing
     "Pose applied to everything drawn."
@@ -70,7 +70,6 @@ function render(p; hidedecorations=true, figure=(;), axis=(;), kwargs...)
     return f
 end
 
-
 """
     plot_particlespecies!(ax, spcs::ParticleSpecies, pose::Pose; sitecolor, kwargs...)
 
@@ -84,7 +83,7 @@ A method receives every style attribute of the recipe that the caller has set, a
 and ignore the ones that do not apply to its species.
 """
 function plot_particlespecies!(ax, spcs::ParticleSpecies, args...; kwargs...)
-    error("$(typeof(spcs)) does not implement `plot_particlespecies`!")
+    return error("$(typeof(spcs)) does not implement `plot_particlespecies`!")
 end
 
 """

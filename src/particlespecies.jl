@@ -176,9 +176,8 @@ This default records the type of `ps`, its number of sites and their colors, whi
 to rebuild it. A species type that can be rebuilt from its description defines its own method.
 """
 function todict(ps::ParticleSpecies)
-    return Dict{String,Any}(
-        "type" => _typetag(ps), "nsites" => nsites(ps), "colors" => [color(bindingsite(ps, i)) for i in 1:nsites(ps)]
-    )
+    return Dict{String,Any}("type" => _typetag(ps), "nsites" => nsites(ps),
+                            "colors" => [color(bindingsite(ps, i)) for i in 1:nsites(ps)])
 end
 
 """
@@ -197,5 +196,5 @@ fromdict(::Type{ParticleSpecies}, d) = fromdict(_typefromtag(d["type"]), d)
 Throw, since the species type `T` defines no method to be read back with.
 """
 function fromdict(::Type{T}, d) where {T<:ParticleSpecies}
-    throw(ArgumentError("$T cannot be read back, since it defines no `Roly.fromdict(::Type{<:$(nameof(T))}, d)`."))
+    return throw(ArgumentError("$T cannot be read back, since it defines no `Roly.fromdict(::Type{<:$(nameof(T))}, d)`."))
 end

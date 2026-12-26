@@ -7,21 +7,20 @@
     samerules(a, b) = interactionmatrix(a) == interactionmatrix(b) && nspecies(a) == nspecies(b) &&
                       all(samespecies(x, y) for (x, y) in zip(species(a), species(b)))
     sameparticles(a, b) = nparticles(a) == nparticles(b) && all(zip(a.particles, b.particles)) do (p, q)
-        p.speciesindex == q.speciesindex && isapprox(p.pose.x, q.pose.x; atol=1e-9) &&
-            isapprox(Matrix(p.pose.psi), Matrix(q.pose.psi); atol=1e-9)
-    end
+    p.speciesindex == q.speciesindex && isapprox(p.pose.x, q.pose.x; atol=1e-9) &&
+    isapprox(Matrix(p.pose.psi), Matrix(q.pose.psi); atol=1e-9)
+end
     samepoly(a, b) = graphrep(a) == graphrep(b) && sameparticles(a, b)
 
     sq = BindingRules([1 1 1 1], SymmetricUnitSquare)
-    allrules = [
-        "squares" => BindingRules([1 1 2 3; 2 1 3 3], UnitSquare),
-        "rectangles" => BindingRules([1 1 1 3; 1 2 1 4], PolygonParticleSpecies([[1, 0.5], [-1, 0.5], [-1, -0.5], [1, -0.5]])),
-        "cubes" => BindingRules([1 1 1 2], UnitCube),
-        "prisms" => BindingRules([1 1 1 2], PolyhedronParticleSpecies(Prism(3); twists=0.3)),
-        "patchy disks" => BindingRules([1 1 1 2], PatchyDisk([0, π / 2, π, 3π / 2])),
-        "patchy spheres" => BindingRules([1 1 1 2], PatchySphere(Cube(); twists=0.2)),
-        "meta" => BindingRules([1 1 1 1], MetaParticleSpecies(last(polygen(sq; maxsize=3)))),
-    ]
+    allrules = ["squares" => BindingRules([1 1 2 3; 2 1 3 3], UnitSquare),
+                "rectangles" => BindingRules([1 1 1 3; 1 2 1 4],
+                                             PolygonParticleSpecies([[1, 0.5], [-1, 0.5], [-1, -0.5], [1, -0.5]])),
+                "cubes" => BindingRules([1 1 1 2], UnitCube),
+                "prisms" => BindingRules([1 1 1 2], PolyhedronParticleSpecies(Prism(3); twists=0.3)),
+                "patchy disks" => BindingRules([1 1 1 2], PatchyDisk([0, π / 2, π, 3π / 2])),
+                "patchy spheres" => BindingRules([1 1 1 2], PatchySphere(Cube(); twists=0.2)),
+                "meta" => BindingRules([1 1 1 1], MetaParticleSpecies(last(polygen(sq; maxsize=3))))]
 
     dir = mktempdir()
     for (name, rules) in allrules

@@ -34,17 +34,15 @@ General constructor, taking the particle's symmetry as the graph encoding `g`.
     geometry and colors with [`siteorbits`](@ref); pass one label per patch to impose a labeling
     of your own, which [`check_encoding`](@ref) then has to agree with.
 """
-function PatchyParticleSpecies(
-    g::Union{SpNautyDiGraph,NautyDiGraph},
-    r::Real,
-    patch_positions,
-    patch_twists=zeros(float(typeof(r)), length(patch_positions));
-    colors=1:length(patch_positions),
-    vertices=[i:i for i in eachindex(patch_positions)],
-    sitesyms=1,
-    locking=true,
-    labels=nothing,
-)
+function PatchyParticleSpecies(g::Union{SpNautyDiGraph,NautyDiGraph},
+                               r::Real,
+                               patch_positions,
+                               patch_twists=zeros(float(typeof(r)), length(patch_positions));
+                               colors=1:length(patch_positions),
+                               vertices=[i:i for i in eachindex(patch_positions)],
+                               sitesyms=1,
+                               locking=true,
+                               labels=nothing)
     D = length(first(patch_positions))
     F = float(eltype(first(patch_positions)))
     r = F(r)
@@ -56,11 +54,8 @@ function PatchyParticleSpecies(
     # two-site cycle does to keep a particle from reading as a bond. What is not allowed is two
     # patches claiming one vertex, or a patch claiming one the graph has not got.
     owned = collect(Iterators.flatten(vertices))
-    (allunique(owned) && all(v -> 1 <= v <= nv(g), owned)) || throw(
-        ArgumentError(
-            "the patches' vertex ranges must be disjoint and lie within the graph's $(nv(g)) vertices",
-        ),
-    )
+    (allunique(owned) && all(v -> 1 <= v <= nv(g), owned)) ||
+        throw(ArgumentError("the patches' vertex ranges must be disjoint and lie within the graph's $(nv(g)) vertices"))
 
     tol = sqrt(eps(F)) * r
     poses = [normal_pose(patch_positions[i], patch_twists[i]) for i in 1:n]
@@ -114,7 +109,7 @@ polyhedron's rotation group.
 See [`PolyhedronParticleSpecies`](@ref) for documentation of the keyword arguments.
 """
 function PatchySphere(p::Polyhedron, r::Real=1; colors=1:nfaces(p), locking=true, twists=0)
-    _patchysphere(p, r, colors, locking, twists, nothing)
+    return _patchysphere(p, r, colors, locking, twists, nothing)
 end
 
 """
@@ -140,16 +135,14 @@ function _patchysphere(p::Polyhedron{F}, r::Real, colors, locking, twists, usecy
     tol = sqrt(eps(F)) * r
     patchposes(fs) = [_reseat_radially(q, r) for q in _faceposes(p, fs)]
 
-    g, sites = _facesites(
-        p,
-        patchposes,
-        colors,
-        _expandperface(locking, n, "locking flags"),
-        _expandperface(twists, n, "twists"),
-        usecycle,
-        tol,
-        tol / r,
-    )
+    g, sites = _facesites(p,
+                          patchposes,
+                          colors,
+                          _expandperface(locking, n, "locking flags"),
+                          _expandperface(twists, n, "twists"),
+                          usecycle,
+                          tol,
+                          tol / r)
     # stored as the general constructor takes them: turns of `normal_pose` about each patch normal
     turns = [_twistangle(normal_pose(b.pose.x).psi, b.pose.psi) for b in sites]
     return check_encoding(PatchyParticleSpecies{3,F,eltype(sites)}(g, sites, r, turns, tol))
@@ -176,17 +169,16 @@ graph vertices of each patch, and the vertex count and edges of its graph.
 """
 function todict(ps::PatchyParticleSpecies)
     g = graphrep(ps)
-    return Dict{String,Any}(
-        "type" => _typetag(ps),
-        "r" => ps.r,
-        "positions" => [collect(b.pose.x) for b in ps.sites],
-        "twists" => copy(ps.twists),
-        "colors" => [color(b) for b in ps.sites],
-        "sitesyms" => [b.sitesym for b in ps.sites],
-        "locking" => [b.locking for b in ps.sites],
-        "vertices" => [[first(b.vertices), last(b.vertices)] for b in ps.sites],
-        "graph" => Dict{String,Any}("nvertices" => nv(g), "edges" => [[src(e), dst(e)] for e in edges(g)]),
-    )
+    return Dict{String,Any}("type" => _typetag(ps),
+                            "r" => ps.r,
+                            "positions" => [collect(b.pose.x) for b in ps.sites],
+                            "twists" => copy(ps.twists),
+                            "colors" => [color(b) for b in ps.sites],
+                            "sitesyms" => [b.sitesym for b in ps.sites],
+                            "locking" => [b.locking for b in ps.sites],
+                            "vertices" => [[first(b.vertices), last(b.vertices)] for b in ps.sites],
+                            "graph" =>
+                                Dict{String,Any}("nvertices" => nv(g), "edges" => [[src(e), dst(e)] for e in edges(g)]))
 end
 
 """
@@ -203,16 +195,14 @@ function fromdict(::Type{<:PatchyParticleSpecies}, d)
     end
     positions = d["positions"]
     D = length(first(positions))
-    return PatchyParticleSpecies(
-        g,
-        Float64(d["r"]),
-        [SVector{D,Float64}(x) for x in positions],
-        Float64.(d["twists"]);
-        colors=Int.(d["colors"]),
-        vertices=[a:b for (a, b) in d["vertices"]],
-        sitesyms=Int.(d["sitesyms"]),
-        locking=Bool.(d["locking"]),
-    )
+    return PatchyParticleSpecies(g,
+                                 Float64(d["r"]),
+                                 [SVector{D,Float64}(x) for x in positions],
+                                 Float64.(d["twists"]);
+                                 colors=Int.(d["colors"]),
+                                 vertices=[a:b for (a, b) in d["vertices"]],
+                                 sitesyms=Int.(d["sitesyms"]),
+                                 locking=Bool.(d["locking"]))
 end
 
 function could_contact(::SpeciesAndPose{<:PatchyParticleSpecies}, ::SpeciesAndPose{<:PatchyParticleSpecies}; kwargs...)

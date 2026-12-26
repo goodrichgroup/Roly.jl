@@ -35,8 +35,8 @@ function site_rotations(poly)
             any(U -> isapprox(U, Q; atol=1e-7), found) && continue
             perm = map(1:n) do i
                 findfirst(1:n) do j
-                    cs[j] == cs[i] && isapprox(Q * xs[i], xs[j]; atol) &&
-                        any(u -> isapprox(Q * ps[i], u; atol=1e-7), turns(j))
+                    return cs[j] == cs[i] && isapprox(Q * xs[i], xs[j]; atol) &&
+                           any(u -> isapprox(Q * ps[i], u; atol=1e-7), turns(j))
                 end
             end
             any(isnothing, perm) && continue
@@ -63,42 +63,47 @@ end
 
 @testset "symmetry" begin
     sidefaces(p) = [i for i in 1:nfaces(p) if abs(Roly.facenormal(p, i)[3]) < 1e-8]
-    faced(shp, sticky) = PolyhedronParticleSpecies(
-        shp; colors=[i in sticky ? 1 : 2 for i in 1:nfaces(shp)])
+    faced(shp, sticky) = PolyhedronParticleSpecies(shp; colors=[i in sticky ? 1 : 2 for i in 1:nfaces(shp)])
 
-    cases = [
-        ("triangle",        BindingRules([1 1 1 1], PolygonParticleSpecies(3, 1.0; colors=fill(1, 3))), 4),
-        ("square",          BindingRules([1 1 1 1], PolygonParticleSpecies(4, 1.0; colors=fill(1, 4))), 4),
-        ("hexagon",         BindingRules([1 1 1 1], PolygonParticleSpecies(6, 1.0; colors=fill(1, 6))), 3),
-        ("triangle, keyed", BindingRules([1 1 1 2], UnitTriangle), 4),
-        ("patchy disk",     BindingRules([1 1 1 1], PatchyDisk([0.0, 2π/3, 4π/3]; colors=fill(1, 3))), 4),
-        # Two sites are the case where a particle is one edge of the graph, exactly as a bond is,
-        # so a ring of them once claimed both its rotations and its reflections. Six reaches the
-        # ring, which is where the two differ.
-        ("two patches, keyed", BindingRules([1 1 1 2], PatchyDisk([0.0, 2π/3]; colors=1:2)), 6),
-        ("two patches, alike", BindingRules([1 1 1 1], PatchyDisk([0.0, 2π/3]; colors=[1, 1])), 6),
-        ("patchy sphere",   BindingRules([1 1 1 1], PatchySphere(Cube(), 1.0; colors=fill(1, 6))), 3),
-        ("polycubes",       BindingRules([1 1 1 1], faced(Cube(), 1:6)), 4),
-        ("polyominoes",     BindingRules([1 1 1 1], faced(Prism(4, 1.0; h=2.0), sidefaces(Prism(4, 1.0; h=2.0)))), 4),
-        ("polyiamonds",     BindingRules([1 1 1 1], faced(Prism(3, 1.0; h=2.0), sidefaces(Prism(3, 1.0; h=2.0)))), 4),
-        ("prism3, h=a",     BindingRules([1 1 1 1], faced(Prism(3), sidefaces(Prism(3)))), 4),
-        ("cube, distinct",  BindingRules([1 1 1 2], PolyhedronParticleSpecies(Cube())), 4),
-        ("cube, dart enc",  BindingRules([1 1 1 2], dartspecies(Cube())), 4),
-        ("twisted prism",   BindingRules([1 2 1 2], PolyhedronParticleSpecies(Prism(3);
-                                colors=[2, 1, 1, 1, 2], twists=[0.0, π/2, 0.0, 0.0, 0.0])), 4),
-        ("free side faces", BindingRules([1 2 1 2], PolyhedronParticleSpecies(Prism(3);
-                                colors=[2, 1, 1, 1, 2],
-                                locking=[true, false, false, false, true])), 3),
-        # Fractional twists: shared across an orbit, so the symmetry should survive, and the
-        # graph should keep up with it.
-        ("fractional, uniform", BindingRules([1 2 1 2], PolyhedronParticleSpecies(Prism(3);
-                                colors=[2, 1, 1, 1, 2],
-                                twists=[0.0, 0.37, 0.37, 0.37, 0.0])), 4),
-        # One face turned differently, which breaks the orbit on purpose.
-        ("fractional, split", BindingRules([1 2 1 2], PolyhedronParticleSpecies(Prism(3);
-                                colors=[2, 1, 1, 1, 2],
-                                twists=[0.0, 0.37, 0.0, 0.0, 0.0])), 4),
-    ]
+    cases = [("triangle", BindingRules([1 1 1 1], PolygonParticleSpecies(3, 1.0; colors=fill(1, 3))), 4),
+             ("square", BindingRules([1 1 1 1], PolygonParticleSpecies(4, 1.0; colors=fill(1, 4))), 4),
+             ("hexagon", BindingRules([1 1 1 1], PolygonParticleSpecies(6, 1.0; colors=fill(1, 6))), 3),
+             ("triangle, keyed", BindingRules([1 1 1 2], UnitTriangle), 4),
+             ("patchy disk", BindingRules([1 1 1 1], PatchyDisk([0.0, 2π/3, 4π/3]; colors=fill(1, 3))), 4),
+             # Two sites are the case where a particle is one edge of the graph, exactly as a bond is,
+             # so a ring of them once claimed both its rotations and its reflections. Six reaches the
+             # ring, which is where the two differ.
+             ("two patches, keyed", BindingRules([1 1 1 2], PatchyDisk([0.0, 2π/3]; colors=1:2)), 6),
+             ("two patches, alike", BindingRules([1 1 1 1], PatchyDisk([0.0, 2π/3]; colors=[1, 1])), 6),
+             ("patchy sphere", BindingRules([1 1 1 1], PatchySphere(Cube(), 1.0; colors=fill(1, 6))), 3),
+             ("polycubes", BindingRules([1 1 1 1], faced(Cube(), 1:6)), 4),
+             ("polyominoes", BindingRules([1 1 1 1], faced(Prism(4, 1.0; h=2.0), sidefaces(Prism(4, 1.0; h=2.0)))), 4),
+             ("polyiamonds", BindingRules([1 1 1 1], faced(Prism(3, 1.0; h=2.0), sidefaces(Prism(3, 1.0; h=2.0)))), 4),
+             ("prism3, h=a", BindingRules([1 1 1 1], faced(Prism(3), sidefaces(Prism(3)))), 4),
+             ("cube, distinct", BindingRules([1 1 1 2], PolyhedronParticleSpecies(Cube())), 4),
+             ("cube, dart enc", BindingRules([1 1 1 2], dartspecies(Cube())), 4),
+             ("twisted prism",
+              BindingRules([1 2 1 2],
+                           PolyhedronParticleSpecies(Prism(3);
+                                                     colors=[2, 1, 1, 1, 2], twists=[0.0, π/2, 0.0, 0.0, 0.0])), 4),
+             ("free side faces",
+              BindingRules([1 2 1 2],
+                           PolyhedronParticleSpecies(Prism(3);
+                                                     colors=[2, 1, 1, 1, 2],
+                                                     locking=[true, false, false, false, true])), 3),
+             # Fractional twists: shared across an orbit, so the symmetry should survive, and the
+             # graph should keep up with it.
+             ("fractional, uniform",
+              BindingRules([1 2 1 2],
+                           PolyhedronParticleSpecies(Prism(3);
+                                                     colors=[2, 1, 1, 1, 2],
+                                                     twists=[0.0, 0.37, 0.37, 0.37, 0.0])), 4),
+             # One face turned differently, which breaks the orbit on purpose.
+             ("fractional, split",
+              BindingRules([1 2 1 2],
+                           PolyhedronParticleSpecies(Prism(3);
+                                                     colors=[2, 1, 1, 1, 2],
+                                                     twists=[0.0, 0.37, 0.0, 0.0, 0.0])), 4)]
 
     for (name, rules, maxsize) in cases
         polys = polygen(rules; maxsize)

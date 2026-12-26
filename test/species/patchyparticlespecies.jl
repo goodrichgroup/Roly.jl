@@ -1,19 +1,18 @@
 using Roly:
-    PatchyParticleSpecies,
-    PatchyDisk,
-    nsites,
-    dimension,
-    isconvex,
-    numtype,
-    bindingsites,
-    graphrep,
-    setcolors!,
-    color,
-    could_contact,
-    overlap,
-    symmetrynumber,
-    permutationgroup
-
+            PatchyParticleSpecies,
+            PatchyDisk,
+            nsites,
+            dimension,
+            isconvex,
+            numtype,
+            bindingsites,
+            graphrep,
+            setcolors!,
+            color,
+            could_contact,
+            overlap,
+            symmetrynumber,
+            permutationgroup
 
 using Roly: PatchySphere, Polyhedron, Tetrahedron, Cube, Dodecahedron, Prism,
             nfaces, facecentroid, faceorbits, rotationgroup, symmetrynumber,
@@ -118,7 +117,6 @@ using LinearAlgebra: normalize, dot, det, norm
     @test !overlap(pd => id, pd => bonded)
     @test !overlap(pd => id, pd => far)
 
-
     # spheres
 
     for (name, shp, np, order) in [("T", Tetrahedron(), 4, 12), ("O", Cube(), 6, 24),
@@ -199,12 +197,12 @@ using LinearAlgebra: normalize, dot, det, norm
     # *numbers* would not: a directed 3-cycle labeled 1,1,2 admits no automorphism, and neither
     # does the uneven arrangement, so both sides report 1 while sites 1 and 2 share a label that
     # no rotation justifies. Everything reading a shared label as "interchangeable" then breaks.
-    @test_throws ArgumentError PatchyParticleSpecies(
-        NautyDiGraph(cycle_digraph(3)), 1.0, uneven; colors=[1, 1, 2], labels=[1, 1, 2])
+    @test_throws ArgumentError PatchyParticleSpecies(NautyDiGraph(cycle_digraph(3)), 1.0, uneven; colors=[1, 1, 2],
+                                                     labels=[1, 1, 2])
     # Same labeling on a symmetric arrangement is no better: the 120 degree turn does not
     # preserve it, so the orbits are still three singletons.
-    @test_throws ArgumentError PatchyParticleSpecies(
-        NautyDiGraph(cycle_digraph(3)), 1.0, even; colors=fill(1, 3), labels=[1, 1, 2])
+    @test_throws ArgumentError PatchyParticleSpecies(NautyDiGraph(cycle_digraph(3)), 1.0, even; colors=fill(1, 3),
+                                                     labels=[1, 1, 2])
     # The orbits themselves go through, and give back what deriving them would have.
     kept = PatchyParticleSpecies(NautyDiGraph(cycle_digraph(3)), 1.0, even;
                                  colors=fill(1, 3), labels=[1, 1, 1])
@@ -214,7 +212,6 @@ using LinearAlgebra: normalize, dot, det, norm
     # two same-colored faces to be non-interchangeable.
     @test symmetrynumber(PatchyParticleSpecies(NautyDiGraph(cycle_digraph(3)), 1.0, even;
                                                colors=fill(1, 3), labels=[1, 2, 3])) == 1
-
 
     # twists
 
@@ -249,5 +246,4 @@ using LinearAlgebra: normalize, dot, det, norm
     # a patchy species is a ball, so its bounding radius is its own radius
     @test bounding_radius(PatchyDisk([0.0, π], 2.5)) == 2.5
     @test bounding_radius(PatchySphere(Cube(), 1.5)) == 1.5
-
 end

@@ -96,9 +96,8 @@ Serialize `ps` into a `Dict{String,Any}` of its corners and the colors of its si
 [`PolygonParticleSpecies(corners; colors)`](@ref PolygonParticleSpecies).
 """
 function todict(ps::PolygonParticleSpecies)
-    return Dict{String,Any}(
-        "type" => _typetag(ps), "corners" => [collect(c) for c in ps.corners], "colors" => [color(b) for b in ps.sites]
-    )
+    return Dict{String,Any}("type" => _typetag(ps), "corners" => [collect(c) for c in ps.corners],
+                            "colors" => [color(b) for b in ps.sites])
 end
 
 """
@@ -121,14 +120,14 @@ function _isregular(corners::AbstractVector{SVector{2,F}}) where {F}
     atol = sqrt(eps(F)) * maximum(norm, corners)
     return any((1, -1)) do sgn
         R = Angle2d{F}(sgn * 2F(π) / n)
-        all(i -> isapprox(R * corners[i], corners[mod1(i + 1, n)]; atol), 1:n)
+        return all(i -> isapprox(R * corners[i], corners[mod1(i + 1, n)]; atol), 1:n)
     end
 end
 
 # The three regular polygons that tile the plane. `rmin` is the inradius r, and a regular n-gon
 # has edge length 2r*tan(pi/n).
 function _tilingcell(ps::PolygonParticleSpecies)
-    nsites(ps) in (3, 4, 6) && _isregular(ps.corners) ? (nsites(ps), 2 * ps.rmin * tan(π / nsites(ps))) : nothing
+    return nsites(ps) in (3, 4, 6) && _isregular(ps.corners) ? (nsites(ps), 2 * ps.rmin * tan(π / nsites(ps))) : nothing
 end
 
 function overlap(p1::SpeciesAndPose{<:PolygonParticleSpecies}, p2::SpeciesAndPose{<:PolygonParticleSpecies}; kwargs...)
@@ -141,14 +140,12 @@ function overlap(p1::SpeciesAndPose{<:PolygonParticleSpecies}, p2::SpeciesAndPos
     d >= spcs1.rmax + spcs2.rmax && return false
     d < (spcs1.rmin + spcs2.rmin) - skin && return true
 
-    return sat_overlap(
-        Iterators.flatten((edgenormals(spcs1.corners, pose1), edgenormals(spcs2.corners, pose2))),
-        spcs1.corners,
-        pose1,
-        spcs2.corners,
-        pose2,
-        skin,
-    )
+    return sat_overlap(Iterators.flatten((edgenormals(spcs1.corners, pose1), edgenormals(spcs2.corners, pose2))),
+                       spcs1.corners,
+                       pose1,
+                       spcs2.corners,
+                       pose2,
+                       skin)
 end
 
 bounding_radius(ps::PolygonParticleSpecies) = ps.rmax
@@ -183,7 +180,6 @@ const UnitSquare = PolygonParticleSpecies(4)
 A regular hexagon with unit-length edges and one binding site per edge.
 """
 const UnitHexagon = PolygonParticleSpecies(6)
-
 
 """
     SymmetricUnitTriangle

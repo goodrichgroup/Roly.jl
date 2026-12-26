@@ -17,16 +17,14 @@ using Graphs, NautyGraphs, LinearAlgebra, StaticArrays, Rotations, Random
 
 @testset "PolyhedronParticleSpecies" begin
     nedges(p) = length(collect(Roly.exterior_edges(p)))
-    solids = [
-        ("UnitTetrahedron", UnitTetrahedron, Tetrahedron(), 4, 12),
-        ("UnitCube", UnitCube, Cube(), 6, 24),
-        ("UnitOctahedron", UnitOctahedron, Octahedron(), 8, 24),
-        ("UnitDodecahedron", UnitDodecahedron, Dodecahedron(), 12, 60),
-        ("UnitIcosahedron", UnitIcosahedron, Icosahedron(), 20, 60),
-        ("UnitPyramid(5)", UnitPyramid(5), Pyramid(5), 6, 5),
-        ("UnitPrism(5)", UnitPrism(5), Prism(5), 7, 10),
-        ("UnitAntiprism(4)", UnitAntiprism(4), Antiprism(4), 10, 8),
-    ]
+    solids = [("UnitTetrahedron", UnitTetrahedron, Tetrahedron(), 4, 12),
+              ("UnitCube", UnitCube, Cube(), 6, 24),
+              ("UnitOctahedron", UnitOctahedron, Octahedron(), 8, 24),
+              ("UnitDodecahedron", UnitDodecahedron, Dodecahedron(), 12, 60),
+              ("UnitIcosahedron", UnitIcosahedron, Icosahedron(), 20, 60),
+              ("UnitPyramid(5)", UnitPyramid(5), Pyramid(5), 6, 5),
+              ("UnitPrism(5)", UnitPrism(5), Prism(5), 7, 10),
+              ("UnitAntiprism(4)", UnitAntiprism(4), Antiprism(4), 10, 8)]
 
     for (name, ps, shp, nf, order) in solids
         @test dimension(ps) == 3
@@ -85,7 +83,7 @@ using Graphs, NautyGraphs, LinearAlgebra, StaticArrays, Rotations, Random
         faceat(x) = findfirst(i -> isapprox(centroids[i], x; atol=1e-8), 1:nfaces(shp))
 
         group = filter(Roly.rotationgroup(shp)) do Q
-            all(i -> (j = faceat(Q * centroids[i]); !isnothing(j) && sitelabel(j) == sitelabel(i)),
+            all(i -> (j=faceat(Q * centroids[i]); !isnothing(j) && sitelabel(j) == sitelabel(i)),
                 1:nfaces(shp))
         end
         @test length(group) == symmetrynumber(ps)
@@ -271,8 +269,7 @@ using Graphs, NautyGraphs, LinearAlgebra, StaticArrays, Rotations, Random
     @test length(unique(Roly.labels(graphrep(prism)))) == 2
 
     id = Pose{3,Float64,RotMatrix3{Float64}}(SVector(0.0, 0.0, 0.0), one(RotMatrix3{Float64}))
-    shifted(d, R=one(RotMatrix3{Float64})) =
-        Pose{3,Float64,RotMatrix3{Float64}}(SVector(d, 0.0, 0.0), R)
+    shifted(d, R=one(RotMatrix3{Float64})) = Pose{3,Float64,RotMatrix3{Float64}}(SVector(d, 0.0, 0.0), R)
 
     @test overlap(UnitCube => id, UnitCube => id)
     @test !overlap(UnitCube => id, UnitCube => shifted(5.0))
@@ -302,10 +299,9 @@ using Graphs, NautyGraphs, LinearAlgebra, StaticArrays, Rotations, Random
 
     # check SAT overlap against in and out radii
     function fullsat(s1, pose1, s2, pose2)
-        axes = Iterators.flatten((
-            (pose1.psi * n for n in s1.normals), (pose2.psi * n for n in s2.normals),
-            (cross(pose1.psi * e1, pose2.psi * e2)
-             for e1 in s1.edgedirections, e2 in s2.edgedirections)))
+        axes = Iterators.flatten(((pose1.psi * n for n in s1.normals), (pose2.psi * n for n in s2.normals),
+                                  (cross(pose1.psi * e1, pose2.psi * e2)
+                                   for e1 in s1.edgedirections, e2 in s2.edgedirections)))
         return Roly.sat_overlap(axes, corners(s1), pose1, corners(s2), pose2, s1.skin + s2.skin)
     end
     P(x, R=one(RotMatrix3{Float64})) = Pose{3,Float64,RotMatrix3{Float64}}(SVector{3}(x), R)
@@ -350,14 +346,12 @@ using Graphs, NautyGraphs, LinearAlgebra, StaticArrays, Rotations, Random
     end
 
     squarefaces(p) = [i for i in 1:nfaces(p) if facedegree(p, i) == 4]
-    systems = [
-        ("tetra", Tetrahedron(), [1 1 1 2; 1 3 1 4], 5),
-        ("cube/opposite", Cube(), [1 1 1 6; 1 2 1 5; 1 3 1 4], 5),
-        ("cube/full", Cube(), reduce(vcat, [[1 i 1 j] for i in 1:6 for j in i:6]), 3),
-        ("prism5/sides", Prism(5),
-         reduce(vcat, [[1 i 1 j] for i in squarefaces(Prism(5)) for j in squarefaces(Prism(5)) if j >= i]), 4),
-        ("dodeca", Dodecahedron(), [1 1 1 12; 1 2 1 11; 1 3 1 10], 4),
-    ]
+    systems = [("tetra", Tetrahedron(), [1 1 1 2; 1 3 1 4], 5),
+               ("cube/opposite", Cube(), [1 1 1 6; 1 2 1 5; 1 3 1 4], 5),
+               ("cube/full", Cube(), reduce(vcat, [[1 i 1 j] for i in 1:6 for j in i:6]), 3),
+               ("prism5/sides", Prism(5),
+                reduce(vcat, [[1 i 1 j] for i in squarefaces(Prism(5)) for j in squarefaces(Prism(5)) if j >= i]), 4),
+               ("dodeca", Dodecahedron(), [1 1 1 12; 1 2 1 11; 1 3 1 10], 4)]
 
     for (name, shp, bonds, maxn) in systems
         results = map((cyclespecies, dartspecies)) do build
@@ -543,5 +537,4 @@ using Graphs, NautyGraphs, LinearAlgebra, StaticArrays, Rotations, Random
         @test symmetrynumber(plain) == 1
         @test symmetrynumber(sym) == sigma
     end
-
 end

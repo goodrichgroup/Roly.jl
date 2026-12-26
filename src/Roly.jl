@@ -84,7 +84,6 @@ public contact_pairing, standard_twist, twistfreedom, twist, Contact, BondTwist,
 public isconvex, bounding_radius, could_contact, overlap
 public sat_overlap, edgenormals, polyhedron
 
-
 include("utils.jl")
 include("pose.jl")
 include("bindingsite.jl")

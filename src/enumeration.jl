@@ -239,16 +239,14 @@ References:
 
 See also [`polyenum`](@ref), [`polygen`](@ref).
 """
-function polycount(
-    rules::BindingRules;
-    maxsize=Inf,
-    budget=5_000,
-    ntrials=5,
-    pkeep=nothing,
-    maxsamples=10^6,
-    rng=Random.default_rng(),
-    checkbounded::Bool=isinf(maxsize),
-)
+function polycount(rules::BindingRules;
+                   maxsize=Inf,
+                   budget=5_000,
+                   ntrials=5,
+                   pkeep=nothing,
+                   maxsamples=10^6,
+                   rng=Random.default_rng(),
+                   checkbounded::Bool=isinf(maxsize))
     checkbounded && _checkbounded(rules)
     budget = max(budget, nspecies(rules) + nbonds(rules) + 1) # ensure we visit at least all monomers and dimers
     counts, largest, status = _count_upto_budget(rules; maxsize, budget)
@@ -260,12 +258,8 @@ function polycount(
     # past the budget with no cap, the estimate terminates only on a bounded rule set, which the
     # check has established unless it was waived
     if isinf(maxsize) && !checkbounded
-        throw(
-            ArgumentError(
-                "`rules` may allow infinitely many polyforms. Pass `maxsize` to count up to a given number of particles, or " *
-                "`checkbounded=true` to establish that the rules are bounded.",
-            ),
-        )
+        throw(ArgumentError("`rules` may allow infinitely many polyforms. Pass `maxsize` to count up to a given number of particles, or " *
+                            "`checkbounded=true` to establish that the rules are bounded."))
     end
 
     depth, n0 = length(counts), counts[end]
@@ -284,11 +278,8 @@ function polycount(
     samples = [t.estimate for t in trials if t.status != MaxPolysReached] # dont count trials that ran out of nodes
 
     if isempty(samples)
-        throw(
-            ErrorException(
-                "all $ntrials trials exceeded maxsamples=$maxsamples; raise " * "`maxsamples` or lower `maxsize`"
-            ),
-        )
+        throw(ErrorException("all $ntrials trials exceeded maxsamples=$maxsamples; raise " *
+                             "`maxsamples` or lower `maxsize`"))
     end
 
     return PolyformCount(samples, largest, isfinite(maxsize) ? MaxSizeReached : Complete)
@@ -299,17 +290,10 @@ end
 function _checkbounded(rules::BindingRules)
     bounded = isbounded(rules)
     bounded === true && return nothing
-    ismissing(bounded) && throw(
-        ArgumentError(
-            "Could not decide whether `rules` allows finitely many polyforms, so the enumeration may not " *
-            "terminate. Pass `maxsize` or `maxpolys` to enumerate up to a bound or set `checkbounded=false` " *
-            "to disable this error.",
-        ),
-    )
-    throw(
-        ArgumentError(
-            "`rules` allows infinitely many polyforms and cannot be enumerated completely. " *
-            "Pass `maxsize` or `maxpolys` to enumerate up to a bound, or set `checkbounded=false` to disable this error.",
-        ),
-    )
+    ismissing(bounded) &&
+        throw(ArgumentError("Could not decide whether `rules` allows finitely many polyforms, so the enumeration may not " *
+                            "terminate. Pass `maxsize` or `maxpolys` to enumerate up to a bound or set `checkbounded=false` " *
+                            "to disable this error."))
+    return throw(ArgumentError("`rules` allows infinitely many polyforms and cannot be enumerated completely. " *
+                               "Pass `maxsize` or `maxpolys` to enumerate up to a bound, or set `checkbounded=false` to disable this error."))
 end

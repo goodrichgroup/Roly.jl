@@ -117,12 +117,8 @@ function _check_winding(ncorners::Integer, faces::AbstractVector{<:AbstractVecto
     for f in faces, v in f
         checkindex(Bool, eachindex(used), v) && (used[v] = true)
     end
-    all(used) || throw(
-        ArgumentError(
-            "corner$(count(!, used) > 1 ? "s" : "") $(join(findall(!, used), ", ")) " *
-            "$(count(!, used) > 1 ? "are" : "is") used by no face",
-        ),
-    )
+    all(used) || throw(ArgumentError("corner$(count(!, used) > 1 ? "s" : "") $(join(findall(!, used), ", ")) " *
+                                     "$(count(!, used) > 1 ? "are" : "is") used by no face"))
 
     seen = Dict{Tuple{Int,Int},Int}()
     for (i, f) in enumerate(faces)
@@ -131,11 +127,8 @@ function _check_winding(ncorners::Integer, faces::AbstractVector{<:AbstractVecto
         all(in(1:ncorners), f) || throw(ArgumentError("face $i indexes a nonexistent corner"))
         for k in eachindex(f)
             e = (f[k], f[mod1(k + 1, length(f))]) # edge
-            haskey(seen, e) && throw(
-                ArgumentError(
-                    "directed edge $e occurs in faces $(seen[e]) and $i; faces must all be wound counter-clockwise seen from outside",
-                ),
-            )
+            haskey(seen, e) &&
+                throw(ArgumentError("directed edge $e occurs in faces $(seen[e]) and $i; faces must all be wound counter-clockwise seen from outside"))
             seen[e] = i
         end
     end
@@ -187,27 +180,32 @@ We also impose that opposing faces should have aligned orientations.
 """
 function _canonical_faces(corners::Vector{SVector{3,F}}, faces::Vector{Vector{Int}}) where {F}
     atol = sqrt(eps(F)) * maximum(norm, corners)
-    return map(faces) do f
-        k = length(f)
-        edge(m) = norm(corners[f[mod1(m + 1, k)]] - corners[f[mod1(m, k)]])
-        function interior_angle(m)
-            a = corners[f[mod1(m - 1, k)]] - corners[f[mod1(m, k)]]
-            b = corners[f[mod1(m + 1, k)]] - corners[f[mod1(m, k)]]
-            return acos(clamp(dot(a, b) / (norm(a) * norm(b)), -one(F), one(F)))
-        end
-        # Does the word starting at s come before the one starting at t?
-        function isbefore(s, t)
-            for j in 0:(k - 1), (x, y) in ((edge(s + j), edge(t + j)), (interior_angle(s + j), interior_angle(t + j)))
-                isapprox(x, y; atol) || return x < y
-            end
-            return false
-        end
-        best = 1
-        for s in 2:k
-            isbefore(s, best) && (best = s)
-        end
-        circshift(f, 1 - best)
-    end |> fs -> _mateopposing(corners, fs)
+    return (fs -> _mateopposing(corners, fs))(
+                                              map(faces) do f
+                                                  k = length(f)
+                                                  edge(m) = norm(corners[f[mod1(m + 1, k)]] - corners[f[mod1(m, k)]])
+                                                  function interior_angle(m)
+                                                      a = corners[f[mod1(m - 1, k)]] - corners[f[mod1(m, k)]]
+                                                      b = corners[f[mod1(m + 1, k)]] - corners[f[mod1(m, k)]]
+                                                      return acos(clamp(dot(a, b) / (norm(a) * norm(b)), -one(F),
+                                                                        one(F)))
+                                                  end
+                                                  # Does the word starting at s come before the one starting at t?
+                                                  function isbefore(s, t)
+                                                      for j in 0:(k - 1),
+                                                          (x, y) in ((edge(s + j), edge(t + j)),
+                                                                     (interior_angle(s + j), interior_angle(t + j)))
+
+                                                          isapprox(x, y; atol) || return x < y
+                                                      end
+                                                      return false
+                                                  end
+                                                  best = 1
+                                                  for s in 2:k
+                                                      isbefore(s, best) && (best = s)
+                                                  end
+                                                  return circshift(f, 1 - best)
+                                              end)
 end
 
 """
@@ -264,7 +262,7 @@ function _mateopposing(cs::Vector{SVector{3,F}}, faces::Vector{Vector{Int}}) whe
         nrm = frame(f)[:, 1]
         return count(0:(k - 1)) do s
             R = AngleAxis(2F(π) * s / k, nrm[1], nrm[2], nrm[3])
-            all(j -> isapprox(R * rel[j], rel[mod1(j + s, k)]; atol=tol), 1:k)
+            return all(j -> isapprox(R * rel[j], rel[mod1(j + s, k)]; atol=tol), 1:k)
         end
     end
 
@@ -318,7 +316,7 @@ function _propagate_faces(cs::Vector{SVector{3,F}}, faces::Vector{Vector{Int}}, 
     group = filter(_rotationgroup(cs, faces)) do Q
         all(eachindex(faces)) do i
             j = faceof(Q * centroid(faces[i]))
-            !isnothing(j) && labels[j] == labels[i]
+            return !isnothing(j) && labels[j] == labels[i]
         end
     end
 
@@ -613,7 +611,7 @@ function facesym(p::Polyhedron{F}, i::Integer) where {F}
     # realized by the turn 2π/k * s about the normal
     return count(0:(k - 1)) do s
         R = AngleAxis(2F(π) * s / k, nrm[1], nrm[2], nrm[3])
-        all(j -> isapprox(R * rel[j], rel[mod1(j + s, k)]; atol), 1:k)
+        return all(j -> isapprox(R * rel[j], rel[mod1(j + s, k)]; atol), 1:k)
     end
 end
 facesym(p::Polyhedron) = [facesym(p, i) for i in 1:nfaces(p)]
@@ -625,7 +623,7 @@ function Base.show(io::Core.IO, ::MIME"text/plain", p::Polyhedron{F}) where {F}
     println(io, "Polyhedron{$F}:")
     println(io, " - corners: \t$(ncorners(p))")
     println(io, " - edges: \t$(nedges(p))")
-    print(io, " - faces: \t$(nfaces(p)) $(_facesummary(p))")
+    return print(io, " - faces: \t$(nfaces(p)) $(_facesummary(p))")
 end
 function _facesummary(p::Polyhedron)
     degs = sort!(unique(facedegree(p, i) for i in 1:nfaces(p)))
@@ -735,7 +733,6 @@ function _expandperface(x, n::Integer, what::AbstractString)
     return collect(x)
 end
 
-
 # What a twist marks a face with, for the labels to tell faces apart by.
 #
 # A turn by the site's own symmetry angle carries its frame onto an equivalent one, so it marks
@@ -779,16 +776,14 @@ A face's first corner is its site's twist reference, and settling it takes three
 [`siteorbits`](@ref) groups by, alongside the color, so that giving two faces of one orbit
 different twists splits the orbit.
 """
-function _facesites(
-    p::Polyhedron{F},
-    poseof,
-    colors,
-    locking,
-    twists,
-    usecycle::Union{Nothing,Bool},
-    touching_tol::Real,
-    alignment_tol::Real,
-) where {F}
+function _facesites(p::Polyhedron{F},
+                    poseof,
+                    colors,
+                    locking,
+                    twists,
+                    usecycle::Union{Nothing,Bool},
+                    touching_tol::Real,
+                    alignment_tol::Real) where {F}
     n = nfaces(p)
     sitesyms = facesym(p)
     labels = siteorbits(poseof(faces(p)), sitesyms, collect(zip(colors, _twistmarks(twists, sitesyms, F))))
@@ -808,10 +803,9 @@ function _facesites(
     cyclic = something(usecycle, _cycle_suffices(freedoms, labels))
     g, ranges = cyclic ? cycleencoding(n; labels) : dartencoding(fs; labels)
 
-    sites = [
-        BindingSite(poses[i], colors[i], ranges[i], touching_tol, alignment_tol, sitesyms[i], stabs[i], locking[i]) for
-        i in 1:n
-    ]
+    sites = [BindingSite(poses[i], colors[i], ranges[i], touching_tol, alignment_tol, sitesyms[i], stabs[i],
+                         locking[i]) for
+             i in 1:n]
     return g, sites
 end
 
@@ -1059,9 +1053,9 @@ function _eachsitesymmetry(f, poses, sitesyms, sitelabels; group=nothing)
         perm = zeros(Int, n)
         for i in 1:n
             j = findfirst(1:n) do j
-                sitelabels[j] == sitelabels[i] &&
-                    isapprox(Q * poses[i].x, poses[j].x; atol) &&
-                    any(psi -> isapprox(Q * poses[i].psi, psi; atol=tol), _sitetwists(poses[j].psi, sitesyms[j]))
+                return sitelabels[j] == sitelabels[i] &&
+                       isapprox(Q * poses[i].x, poses[j].x; atol) &&
+                       any(psi -> isapprox(Q * poses[i].psi, psi; atol=tol), _sitetwists(poses[j].psi, sitesyms[j]))
             end
             isnothing(j) && return nothing
             perm[i] = j
@@ -1205,12 +1199,8 @@ function _recolor!(ps::ParticleSpecies, sites::AbstractVector{<:BindingSite}, co
         err isa ArgumentError || rethrow()
         copy!(sites, oldsites)
         setlabels!(graphrep(ps), oldlabels)
-        throw(
-            ArgumentError(
-                "this recoloring changes the particle's symmetry by more than its graph encoding " *
-                "can express, so it cannot be applied. Build the species with its dartencoding instead ($(err.msg))",
-            ),
-        )
+        throw(ArgumentError("this recoloring changes the particle's symmetry by more than its graph encoding " *
+                            "can express, so it cannot be applied. Build the species with its dartencoding instead ($(err.msg))"))
     end
     return nothing
 end
@@ -1254,30 +1244,22 @@ function _check_labeling(ps::ParticleSpecies)
         b = bindingsite(ps, i)
         l = sitelabel(ps, i)
         c = get!(seen, l, color(b))
-        c == color(b) || throw(
-            ArgumentError(
-                "Sites sharing symmetry label $l have colors $c and $(color(b)). A labeling must " *
-                "be at least as fine as the coloring.",
-            ),
-        )
+        c == color(b) ||
+            throw(ArgumentError("Sites sharing symmetry label $l have colors $c and $(color(b)). A labeling must " *
+                                "be at least as fine as the coloring."))
     end
 
     labeling = _canonicalpartition([sitelabel(ps, i) for i in 1:nsites(ps)])
     orbits = siteorbits(_sitegeometry(ps)...; group=_rotationcandidates(ps))
-    labeling == orbits || throw(
-        ArgumentError(
-            "This labeling groups the sites as $labeling, but the rotations preserving it group " *
-            "them as $orbits. A labeling has to be exactly the symmetry orbits: " *
-            (
-                if length(unique(labeling)) < length(unique(orbits))
-                    "here it declares sites equivalent that no rotation maps onto each other. "
-                else
-                    "here it splits sites that a rotation does map onto each other. "
-                end
-            ) *
-            "Derive it with `siteorbits` rather than writing it out.",
-        ),
-    )
+    labeling == orbits ||
+        throw(ArgumentError("This labeling groups the sites as $labeling, but the rotations preserving it group " *
+                            "them as $orbits. A labeling has to be exactly the symmetry orbits: " *
+                            (if length(unique(labeling)) < length(unique(orbits))
+                                 "here it declares sites equivalent that no rotation maps onto each other. "
+                             else
+                                 "here it splits sites that a rotation does map onto each other. "
+                             end) *
+                            "Derive it with `siteorbits` rather than writing it out."))
     return ps
 end
 
@@ -1303,30 +1285,22 @@ function check_encoding(ps::ParticleSpecies)
     # Not `canonize`: a species' graph must stay in construction order, see `symmetrynumber`.
     _, autg = nauty(graphrep(ps))
     graph = convert(Int, order(autg))
-    graph == geometric || throw(
-        ArgumentError(
-            "Graph encoding claims a symmetry number of $graph, but the geometry of this " *
-            "$(dimension(ps))d species have a rotational symmetry of $geometric. " *
-            (
-                if graph > geometric
-                    "The labels declare sites equivalent that no rotation maps onto each other."
-                else
-                    "The graph distinguishes sites that a rotation does map onto each other; the " *
-                    "encoding does not describe this site arrangement."
-                end
-            ),
-        ),
-    )
+    graph == geometric ||
+        throw(ArgumentError("Graph encoding claims a symmetry number of $graph, but the geometry of this " *
+                            "$(dimension(ps))d species have a rotational symmetry of $geometric. " *
+                            (if graph > geometric
+                                 "The labels declare sites equivalent that no rotation maps onto each other."
+                             else
+                                 "The graph distinguishes sites that a rotation does map onto each other; the " *
+                                 "encoding does not describe this site arrangement."
+                             end)))
 
     orbits = siteorbits(geom...; group)
     fromgraph = _graphsiteorbits(ps, NautyGraphs.orbits(autg))
-    orbits == fromgraph || throw(
-        ArgumentError(
-            "Graph encoding and geometry agree that this $(dimension(ps))d species has a " *
-            "rotational symmetry of $graph, but not on which sites it relates: the geometry " *
-            "groups them as $orbits and the graph as $fromgraph. Two groups of the same order " *
-            "can act differently, and the enumeration reads the graph's action.",
-        ),
-    )
+    orbits == fromgraph ||
+        throw(ArgumentError("Graph encoding and geometry agree that this $(dimension(ps))d species has a " *
+                            "rotational symmetry of $graph, but not on which sites it relates: the geometry " *
+                            "groups them as $orbits and the graph as $fromgraph. Two groups of the same order " *
+                            "can act differently, and the enumeration reads the graph's action."))
     return ps
 end
