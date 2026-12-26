@@ -303,11 +303,8 @@
         bonds = reduce(vcat, (reshape(parse.(Int, split(r, ' ')), 1, 4)
                               for r in split(table, ',')))
         expected = parse.(Int, split(want, ','))
-        rules = BindingRules(bonds, referencespecies(Symbol(geom)))
-        for r in (rules, BindingRules(rules; sparsegraphrep=false))
-            counts = sizecounts(r)
-            counts == expected || push!(mismatches, "system $i ($(Roly.graphtype(r))): got $counts, want $expected")
-        end
+        counts = sizecounts(BindingRules(bonds, referencespecies(Symbol(geom))))
+        counts == expected || push!(mismatches, "system $i: got $counts, want $expected")
         nchecked += 1
     end
 

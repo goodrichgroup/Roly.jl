@@ -87,7 +87,7 @@ function is_cutset(
     fill!(target, false)
     fill!(dist, -1)
     for v in vs
-        for w in _eachoutneighbor(g, v)
+        for w in outneighbors(g, v)
             target[w] = true
         end
         dist[v] = -2   # removed vertices are unvisitable
@@ -96,7 +96,7 @@ function is_cutset(
 
     count(target) < 2 && return false
 
-    bfs!(v -> _eachoutneighbor(g, v), dist, queue, (something(findfirst(target)),))
+    bfs!(v -> outneighbors(g, v), dist, queue, (something(findfirst(target)),))
 
     # `vs` is a cutset iff some vertex adjacent to it was not reached from the others.
     for (w, t) in enumerate(target)
@@ -105,28 +105,12 @@ function is_cutset(
     return false
 end
 
-# Return an iterator over the out-neighbors of `v` that does not allocate. For a dense graph, it reads the row of
-# the adjacency matrix directly.
-function _eachoutneighbor(g::DenseNautyGraph, v::Integer)
-    row = NautyGraphs.adjrow(g, v)
-    return (w for w in eachindex(row) if row[w])
-end
-_eachoutneighbor(g::AbstractNautyGraph, v::Integer) = outneighbors(g, v)
-
-# Return a new graph of type `G` with the vertices, edges and labels of `g`.
-_graphcopy(::Type{G}, g::G) where {G<:AbstractNautyGraph} = copy(g)
-_graphcopy(::Type{G}, g::AbstractNautyGraph) where {G<:AbstractNautyGraph} = G(g)
-
-const _NautyDiBuffer = typeof(NautyBuffer(NautyDiGraph{UInt}(0)))
 const _SpNautyDiBuffer = typeof(NautyBuffer(SpNautyDiGraph(0)))
 
 # Return the `NautyBuffer` that the current task uses for graphs of the type of `g`. nauty overwrites the buffer in
 # every run, so each task has its own buffer.
-function _nautybuffer(::NautyDiGraph{UInt})
-    return get!(() -> NautyBuffer(NautyDiGraph{UInt}(0)), task_local_storage(), :roly_nautybuffer)::_NautyDiBuffer
-end
 function _nautybuffer(::SpNautyDiGraph)
-    return get!(() -> NautyBuffer(SpNautyDiGraph(0)), task_local_storage(), :roly_spnautybuffer)::_SpNautyDiBuffer
+    return get!(() -> NautyBuffer(SpNautyDiGraph(0)), task_local_storage(), :roly_nautybuffer)::_SpNautyDiBuffer
 end
 _nautybuffer(g::AbstractNautyGraph) = NautyBuffer(g)
 

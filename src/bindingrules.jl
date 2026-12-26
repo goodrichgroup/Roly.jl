@@ -22,8 +22,8 @@ Base.show(io::Core.IO, l::SpeciesSiteLoc) = print(io, "SpeciesSiteLoc(", l.speci
 Base.isless(a::SpeciesSiteLoc, b::SpeciesSiteLoc) = (a.species, a.site) < (b.species, b.site)
 
 """
-    BindingRules(bonds, particlespecies; sparsegraphrep=true)
-    BindingRules(intmat::AbstractMatrix{Bool}, particlespecies; sparsegraphrep=true)
+    BindingRules(bonds, particlespecies)
+    BindingRules(intmat::AbstractMatrix{Bool}, particlespecies)
 
 `BindingRules` consists of a list of particle species and their allowed bonds. 
 
@@ -31,17 +31,8 @@ The binding rules are specified by the matrix `bonds`, where every row of the ma
 A bonds is specified in the format `[species1 site1 species2 site2]`. For example, if binding site 3 of particle species 1 binds to site 4 of
 particle species 2, the corresponding bond would read `[1 3 2 4;]`. The ordering of binding sites depends on the specific particle species.
 `bonds` may also be a vector of such rows.
-
-# Keyword arguments
-- `sparsegraphrep`: if `true`, the graph that represents a polyform of these rules is stored as a list of edges, and
-  otherwise as a bit matrix.
-  The choice does not change which polyforms exist.
-  It changes the order in which they are enumerated, and the time and memory that the enumeration takes.
-  With `sparsegraphrep=true`, the canonization of a polyform is faster, which usually makes an enumeration faster.
-  With `sparsegraphrep=false`, copies and modifications of small polyforms are faster and a stored graph takes less
-  memory.
 """
-struct BindingRules{D,PS<:ParticleSpecies,G<:AbstractNautyGraph}
+struct BindingRules{D,PS<:ParticleSpecies}
     intmat::Symmetric{Bool,Matrix{Bool}}
     particlespecies::Vector{PS}
     nbonds::Int
@@ -57,7 +48,7 @@ struct BindingRules{D,PS<:ParticleSpecies,G<:AbstractNautyGraph}
     _isinert::BitVector
     _onlattice::Bool
 end
-function BindingRules(bonds, particlespecies::AbstractVector{PS}; sparsegraphrep::Bool=true) where {PS<:ParticleSpecies}
+function BindingRules(bonds, particlespecies::AbstractVector{PS}) where {PS<:ParticleSpecies}
     D = dimension(first(particlespecies))
     for ps in particlespecies
         dimension(ps) != D && throw(ArgumentError("particlespecies do not all have the same dimension"))
@@ -97,7 +88,7 @@ function BindingRules(bonds, particlespecies::AbstractVector{PS}; sparsegraphrep
     distinct = [_first_per_orbit(particlespecies, ls) for ls in possible]
     isinert_cache = BitVector(!any(intmat[:, c]) for c in 1:ncolors)
 
-    return BindingRules{D,PS,_graphtype(sparsegraphrep)}(
+    return BindingRules{D,PS}(
         intmat,
         particlespecies,
         nbonds,
@@ -114,15 +105,15 @@ function BindingRules(bonds, particlespecies::AbstractVector{PS}; sparsegraphrep
         _onlattice(particlespecies),
     )
 end
-function BindingRules(bonds, particlespecies::ParticleSpecies; sparsegraphrep::Bool=true)
+function BindingRules(bonds, particlespecies::ParticleSpecies)
     nspcs = _extract_nspecies(bonds)
     particlespecies = [particlespecies for _ in 1:nspcs]
-    return BindingRules(bonds, particlespecies; sparsegraphrep)
+    return BindingRules(bonds, particlespecies)
 end
 
 # A `Bool` matrix is an interaction matrix, never a bond list, so the species count has to come
 # from its size rather than from the largest species index a bond names.
-function BindingRules(intmat::AbstractMatrix{Bool}, particlespecies::ParticleSpecies; sparsegraphrep::Bool=true)
+function BindingRules(intmat::AbstractMatrix{Bool}, particlespecies::ParticleSpecies)
     _checkshape(intmat)
     n, k = size(intmat, 1), _colorspan(particlespecies)
     n % k == 0 || throw(
@@ -131,22 +122,8 @@ function BindingRules(intmat::AbstractMatrix{Bool}, particlespecies::ParticleSpe
             "spanning $k colors; give one species per block instead",
         ),
     )
-    return BindingRules(intmat, [particlespecies for _ in 1:(n ÷ k)]; sparsegraphrep)
+    return BindingRules(intmat, [particlespecies for _ in 1:(n ÷ k)])
 end
-
-"""
-    BindingRules(rules::BindingRules; sparsegraphrep)
-
-Return binding rules with the species and bonds of `rules`, whose polyforms are represented by a sparse graph if
-`sparsegraphrep` is `true`, and by a dense graph otherwise.
-
-A polyform that was created with `rules` keeps its representation and cannot be used with the returned rules.
-"""
-function BindingRules(rules::BindingRules{D,PS}; sparsegraphrep::Bool) where {D,PS}
-    return BindingRules{D,PS,_graphtype(sparsegraphrep)}(ntuple(i -> getfield(rules, i), fieldcount(typeof(rules)))...)
-end
-
-_graphtype(sparse::Bool) = sparse ? SpNautyDiGraph : NautyDiGraph{UInt}
 
 # How many columns of the interaction matrix one copy of `ps` claims, matching the contiguous
 # range `_adjust_labels_and_colors` gives it.
@@ -244,10 +221,6 @@ Return the spatial dimension of the particles of the assembly system `rules`.
 @inline posetype(::BindingRules{D,PS}) where {D,PS} = posetype(PS)
 @inline rotationtype(::BindingRules{D,PS}) where {D,PS} = rotationtype(PS)
 @inline speciestype(::BindingRules{D,PS}) where {D,PS} = PS
-
-# the type of the graph that represents a polyform of the rules
-@inline graphtype(::BindingRules{D,PS,G}) where {D,PS,G} = G
-@inline _issparse(rules::BindingRules) = graphtype(rules) === SpNautyDiGraph
 
 """
     sitetype(rules::BindingRules)
@@ -421,7 +394,7 @@ function graphrep(rules::BindingRules)
     end
 
     vertex_labels = [zeros(Cint, ns); ones(Cint, nb)]
-    g = NautyDiGraph(A; vertex_labels)
+    g = SpNautyDiGraph(A; vertex_labels)
     return g
 end
 

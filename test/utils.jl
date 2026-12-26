@@ -70,7 +70,7 @@ using Roly: sat_overlap, edgenormals
 end
 
 @testset "canonization with the buffer of the task" begin
-    g = NautyDiGraph(6; vertex_labels=[2, 1, 2, 1, 3, 3])
+    g = SpNautyDiGraph(6; vertex_labels=[2, 1, 2, 1, 3, 3])
     for (u, v) in ((1, 2), (2, 3), (3, 4), (4, 1), (5, 1), (6, 3))
         add_edge!(g, u, v)
     end
@@ -84,13 +84,11 @@ end
     @test canonized == reference
 
     # nauty overwrites the buffer in every run, so each task has its own
-    for h in (g, SpNautyDiGraph(g))
-        @test _nautybuffer(h) === _nautybuffer(h)
-        @test fetch(Threads.@spawn _nautybuffer(h)) !== _nautybuffer(h)
-    end
+    @test _nautybuffer(g) === _nautybuffer(g)
+    @test fetch(Threads.@spawn _nautybuffer(g)) !== _nautybuffer(g)
 
     # a graph of another type gets a new buffer
-    for G in (NautyGraph, SpNautyGraph)
+    for G in (NautyDiGraph, NautyGraph, SpNautyGraph)
         h = G(4)
         add_edge!(h, 1, 2)
         add_edge!(h, 2, 3)

@@ -215,7 +215,7 @@ two meta-particles bond exactly where the sites they expose would have bonded as
 Only meaningful while the meta-species still carries the colors it inherited from its polyform,
 which is the default.
 """
-BindingRules(ps::MetaParticleSpecies; kwargs...) = BindingRules([ps]; kwargs...)
+BindingRules(ps::MetaParticleSpecies) = BindingRules([ps])
 
 """
     BindingRules(pss::AbstractVector{<:MetaParticleSpecies})
@@ -227,10 +227,9 @@ sites, across the species as well as within each.
 Only works if the meta-species still carry the colors they inherited from their
 polyforms, which is the default. All of them must wrap polyforms built under the same rules.
 """
-function BindingRules(pss::AbstractVector{<:MetaParticleSpecies}; sparsegraphrep::Union{Nothing,Bool}=nothing)
+function BindingRules(pss::AbstractVector{<:MetaParticleSpecies})
     isempty(pss) && throw(ArgumentError("The list of particle species is empty."))
     base = bindingrules(polyform(first(pss)))
-    sparsegraphrep = something(sparsegraphrep, _issparse(base))
     all(ps -> bindingrules(polyform(ps)) === base, pss) ||
         throw(ArgumentError("The meta particle species wrap polyforms built under different binding rules."))
 
@@ -245,7 +244,7 @@ function BindingRules(pss::AbstractVector{<:MetaParticleSpecies}; sparsegraphrep
         j in (a == b ? i : 1):length(cols[b]) if intmat[cols[a][i], cols[b][j]]
     ]
     bonds = isempty(rows) ? zeros(Int, 0, 4) : permutedims(reduce(hcat, rows))
-    return BindingRules(bonds, pss; sparsegraphrep)
+    return BindingRules(bonds, pss)
 end
 
 """
@@ -323,7 +322,7 @@ function inducedrules(rules::MetaBindingRules)
             intmat[c1, c2] = intmat[c2, c1] = true
         end
     end
-    return BindingRules(intmat, species(origrules); sparsegraphrep=_issparse(origrules))
+    return BindingRules(intmat, species(origrules))
 end
 
 # Expand the meta-species; return all underyling particles of the underlying binding rules

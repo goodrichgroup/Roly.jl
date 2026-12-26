@@ -4,7 +4,7 @@
 A `D`-dimensional sphere of radius `r` with binding sites on its surface.
 """
 struct PatchyParticleSpecies{D,F,B<:BindingSite} <: ParticleSpecies{D,B}
-    g::NautyDiGraph{UInt}
+    g::SpNautyDiGraph
     sites::Vector{B}
     r::F
     twists::Vector{F}
@@ -12,12 +12,13 @@ struct PatchyParticleSpecies{D,F,B<:BindingSite} <: ParticleSpecies{D,B}
 end
 
 """
-    PatchyParticleSpecies(g::NautyDiGraph, r, patch_positions, patch_twists=zeros(...);
+    PatchyParticleSpecies(g::SpNautyDiGraph, r, patch_positions, patch_twists=zeros(...);
                           colors, vertices, sitesyms, locking, labels)
 
 Construct a `D`-dimensional sphere of radius `r` with binding sites on its surface.
 
 General constructor, taking the particle's symmetry as the graph encoding `g`.
+A `NautyDiGraph` is converted to a `SpNautyDiGraph`.
 
   - `patch_positions`, `patch_twists`: where each patch sits and how its frame is turned about
     its own normal, see [`normal_pose`](@ref).
@@ -35,7 +36,7 @@ General constructor, taking the particle's symmetry as the graph encoding `g`.
     of your own, which [`check_encoding`](@ref) then has to agree with.
 """
 function PatchyParticleSpecies(
-    g::NautyDiGraph,
+    g::Union{SpNautyDiGraph,NautyDiGraph},
     r::Real,
     patch_positions,
     patch_twists=zeros(float(typeof(r)), length(patch_positions));
@@ -49,7 +50,7 @@ function PatchyParticleSpecies(
     F = float(eltype(first(patch_positions)))
     r = F(r)
     n = length(patch_positions)
-    g isa NautyDiGraph{UInt} || (g = NautyDiGraph{UInt}(g))
+    g isa SpNautyDiGraph || (g = SpNautyDiGraph(g))
 
     length(vertices) == n || throw(ArgumentError("expected $n vertex ranges, one per patch, got $(length(vertices))"))
     # Vertices owned by no patch are allowed: an encoding may carry structural ones, as the
@@ -197,7 +198,7 @@ constructor.
 """
 function fromdict(::Type{<:PatchyParticleSpecies}, d)
     graph = d["graph"]
-    g = NautyDiGraph(graph["nvertices"])
+    g = SpNautyDiGraph(graph["nvertices"])
     for (u, v) in graph["edges"]
         add_edge!(g, u, v)
     end

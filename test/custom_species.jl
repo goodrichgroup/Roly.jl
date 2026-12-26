@@ -6,7 +6,7 @@ import Roly: graphrep, nsites, bindingsite, bounding_radius, isconvex
 using NautyGraphs, StaticArrays, LinearAlgebra, Rotations
 
 struct Rectangle{F,B<:BindingSite} <: ParticleSpecies{2,B}
-    g::NautyDiGraph
+    g::SpNautyDiGraph
     sites::Vector{B}
     corners::Vector{SVector{2,F}}
     width::F
@@ -49,6 +49,35 @@ function Roly.overlap(p1::SpeciesAndPose{<:Rectangle}, p2::SpeciesAndPose{<:Rect
     return sat_overlap(axes, s1.corners, pose1, s2.corners, pose2, s1.skin + s2.skin)
 end
 
+# The same species with a dense graph.
+struct DenseRectangle{F,B<:BindingSite} <: ParticleSpecies{2,B}
+    g::NautyDiGraph{UInt}
+    sites::Vector{B}
+    corners::Vector{SVector{2,F}}
+    width::F
+    height::F
+    skin::F
+end
+
+function DenseRectangle(r::Rectangle{F,B}) where {F,B}
+    return DenseRectangle{F,B}(NautyDiGraph(r.g), copy(r.sites), copy(r.corners), r.width, r.height, r.skin)
+end
+
+graphrep(ps::DenseRectangle) = ps.g
+nsites(ps::DenseRectangle) = length(ps.sites)
+bindingsite(ps::DenseRectangle, i::Integer) = ps.sites[i]
+isconvex(::DenseRectangle) = true
+bounding_radius(ps::DenseRectangle) = sqrt(ps.width^2 + ps.height^2) / 2
+Base.copy(ps::DenseRectangle) =
+    typeof(ps)(copy(ps.g), copy(ps.sites), copy(ps.corners), ps.width, ps.height, ps.skin)
+
+function Roly.overlap(p1::SpeciesAndPose{<:DenseRectangle}, p2::SpeciesAndPose{<:DenseRectangle}; kwargs...)
+    s1, pose1 = p1
+    s2, pose2 = p2
+    axes = Iterators.flatten((edgenormals(s1.corners, pose1), edgenormals(s2.corners, pose2)))
+    return sat_overlap(axes, s1.corners, pose1, s2.corners, pose2, s1.skin + s2.skin)
+end
+
 @testset "custom species" begin
     r = Rectangle(2.0, 1.0; colors=[1, 2, 1, 2])
     @test nsites(r) == 4
@@ -81,5 +110,20 @@ end
     # all-alike coloring left above.
     setcolors!(r, [1, 2, 1, 2])
     rules = BindingRules([1 1 1 1; 1 2 1 2], r)
+    @test [polyenum(rules; maxsize=i).n for i in 1:5] == cumsum([1, 2, 4, 13, 35])
+end
+
+@testset "custom species with a dense graph" begin
+    d = DenseRectangle(Rectangle(2.0, 1.0; colors=[1, 2, 1, 2]))
+    @test symmetrynumber(d) == length(permutationgroup(d)) == 2
+    setcolors!(d, fill(7, 4))
+    @test symmetrynumber(d) == 2
+    setcolors!(d, [1, 2, 1, 2])
+
+    # the species keeps its graph, and the graph of a polyform is sparse
+    rules = BindingRules([1 1 1 1; 1 2 1 2], d)
+    @test graphrep(species(rules, 1)) isa NautyDiGraph
+    @test graphrep(Polyform(rules, 1)) isa SpNautyDiGraph
+    @test all(p -> graphrep(p) isa SpNautyDiGraph, polygen(rules; maxsize=3))
     @test [polyenum(rules; maxsize=i).n for i in 1:5] == cumsum([1, 2, 4, 13, 35])
 end

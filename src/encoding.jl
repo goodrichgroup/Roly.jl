@@ -668,7 +668,7 @@ function dartencoding(fs::Vector{Vector{Int}}; labels=1:length(fs))
     end
 
     vertex_labels = Cint[labels[i] for (i, f) in enumerate(fs) for _ in f]
-    g = NautyDiGraph(ndarts; vertex_labels)
+    g = SpNautyDiGraph(ndarts; vertex_labels)
 
     # Dart k of face i sits on the directed edge f[k] -> f[k+1]. Its partner is the dart of
     # the adjacent face carrying the reversed edge
@@ -717,9 +717,9 @@ function cycleencoding(nsites::Integer; labels=1:nsites)
         # read as a bond. Turning it by two carries each site onto the other, so two sites a
         # rotation interchanges are interchangeable here too.
         ls = Cint[labels[1], _JOINLABEL, labels[2], _JOINLABEL]
-        return NautyDiGraph(cycle_digraph(4); vertex_labels=ls), [1:1, 3:3]
+        return SpNautyDiGraph(cycle_digraph(4); vertex_labels=ls), [1:1, 3:3]
     end
-    g = NautyDiGraph(cycle_digraph(nsites); vertex_labels=collect(Cint, labels))
+    g = SpNautyDiGraph(cycle_digraph(nsites); vertex_labels=collect(Cint, labels))
     return g, [i:i for i in 1:nsites]
 end
 
@@ -1216,11 +1216,11 @@ function _recolor!(ps::ParticleSpecies, sites::AbstractVector{<:BindingSite}, co
 end
 
 """
-    _recolor!(sites, g::NautyDiGraph, colors)
+    _recolor!(sites, g::AbstractNautyGraph, colors)
 
 Give `sites` the interaction colors `colors`, and update `g`'s labeling and the stabilizers.
 """
-function _recolor!(sites::AbstractVector{<:BindingSite}, g::NautyDiGraph, colors)
+function _recolor!(sites::AbstractVector{<:BindingSite}, g::AbstractNautyGraph, colors)
     length(colors) == length(sites) || throw(ArgumentError("incorrect number of colors"))
     poses = [s.pose for s in sites]
     sitesyms = [s.sitesym for s in sites]
