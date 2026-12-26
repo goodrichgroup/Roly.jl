@@ -15,7 +15,7 @@ using StaticArrays, Rotations
     @test typeof(p3.psi) === RotMatrix3{Float32}
 
     @test isapprox(p3.x, zero(SVector{3,Float64}); atol=1e-12)
-    @test isapprox(p3.psi,  one(RotMatrix3{Float64}); atol=1e-12)
+    @test isapprox(p3.psi, one(RotMatrix3{Float64}); atol=1e-12)
 
     @test Pose{2}() == p2
     @test Pose{3}() == p3
@@ -72,5 +72,4 @@ using StaticArrays, Rotations
     @test occursin(sprint(show, rotation_axis(p3.psi)), shown)
     # a 2D turn is the angle alone, with no axis after it
     @test endswith(sprint(show, Pose{2,Float64}(SVector(0.0, 0.0), Angle2d(π))), "1.0π]")
-
 end

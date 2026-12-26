@@ -62,19 +62,19 @@ function BindingRules(bonds, particlespecies::AbstractVector{PS}) where {PS<:Par
 
     intmat = _parse_intmat(bonds, sitecolors, ncolors)
     bondlist = map(findall(intmat)) do cartidx
-        (cartidx[1], cartidx[2])
+        return (cartidx[1], cartidx[2])
     end
     filter!(bondlist) do bond
-        bond[1] <= bond[2]
+        return bond[1] <= bond[2]
     end
     sort!(bondlist)
 
     bondedsites = map(bondlist) do bond
-        a, b, = bond[1], bond[2]
-        sort((colorsites[a], colorsites[b]))
+        a, b = bond[1], bond[2]
+        return sort((colorsites[a], colorsites[b]))
     end
     bondedspecies = map(bondedsites) do (sites1, sites2)
-        (first(sites1).species, first(sites2).species)
+        return (first(sites1).species, first(sites2).species)
     end
 
     nbonds = (sum(intmat) + sum(diagview(intmat))) ÷ 2
@@ -88,22 +88,20 @@ function BindingRules(bonds, particlespecies::AbstractVector{PS}) where {PS<:Par
     distinct = [_first_per_orbit(particlespecies, ls) for ls in possible]
     isinert_cache = BitVector(!any(intmat[:, c]) for c in 1:ncolors)
 
-    return BindingRules{D,PS}(
-        intmat,
-        particlespecies,
-        nbonds,
-        nsites,
-        ncolors,
-        colorsites,
-        sitecolors,
-        bondlist,
-        bondedsites,
-        bondedspecies,
-        possible,
-        distinct,
-        isinert_cache,
-        _onlattice(particlespecies),
-    )
+    return BindingRules{D,PS}(intmat,
+                              particlespecies,
+                              nbonds,
+                              nsites,
+                              ncolors,
+                              colorsites,
+                              sitecolors,
+                              bondlist,
+                              bondedsites,
+                              bondedspecies,
+                              possible,
+                              distinct,
+                              isinert_cache,
+                              _onlattice(particlespecies))
 end
 function BindingRules(bonds, particlespecies::ParticleSpecies)
     nspcs = _extract_nspecies(bonds)
@@ -116,12 +114,8 @@ end
 function BindingRules(intmat::AbstractMatrix{Bool}, particlespecies::ParticleSpecies)
     _checkshape(intmat)
     n, k = size(intmat, 1), _colorspan(particlespecies)
-    n % k == 0 || throw(
-        ArgumentError(
-            "an interaction matrix of size $n cannot be split among copies of a species " *
-            "spanning $k colors; give one species per block instead",
-        ),
-    )
+    n % k == 0 || throw(ArgumentError("an interaction matrix of size $n cannot be split among copies of a species " *
+                                      "spanning $k colors; give one species per block instead"))
     return BindingRules(intmat, [particlespecies for _ in 1:(n ÷ k)])
 end
 
@@ -409,7 +403,7 @@ matrix permits. See [`distinct_attachments`](@ref).
 end
 
 function Base.show(io::Core.IO, rules::BindingRules)
-    print(io, "$(dimension(rules))d BindingRules[n=$(nspecies(rules)), k=$(nbonds(rules))]")
+    return print(io, "$(dimension(rules))d BindingRules[n=$(nspecies(rules)), k=$(nbonds(rules))]")
 end
 
 function _extract_nspecies(bonds::AbstractMatrix{<:Integer})

@@ -18,12 +18,10 @@ function Rectangle(width::Real, height::Real; colors=1:4)
     F = float(promote_type(typeof(width), typeof(height)))
     w, h = F(width), F(height)
     tol = sqrt(eps(F)) * max(w, h)
-    poses = [
-        Pose(SVector{2,F}(w / 2, 0), Angle2d{F}(0)),
-        Pose(SVector{2,F}(0, -h / 2), Angle2d{F}(-F(π) / 2)),
-        Pose(SVector{2,F}(-w / 2, 0), Angle2d{F}(F(π))),
-        Pose(SVector{2,F}(0, h / 2), Angle2d{F}(F(π) / 2)),
-    ]
+    poses = [Pose(SVector{2,F}(w / 2, 0), Angle2d{F}(0)),
+             Pose(SVector{2,F}(0, -h / 2), Angle2d{F}(-F(π) / 2)),
+             Pose(SVector{2,F}(-w / 2, 0), Angle2d{F}(F(π))),
+             Pose(SVector{2,F}(0, h / 2), Angle2d{F}(F(π) / 2))]
 
     labels = siteorbits(poses, ones(Int, 4), collect(colors))
     g, ranges = cycleencoding(4; labels)
@@ -39,8 +37,7 @@ bindingsite(ps::Rectangle, i::Integer) = ps.sites[i]
 isconvex(::Rectangle) = true
 bounding_radius(ps::Rectangle) = sqrt(ps.width^2 + ps.height^2) / 2
 # Required: `BindingRules` copies each species before shifting its colors.
-Base.copy(ps::Rectangle) =
-    typeof(ps)(copy(ps.g), copy(ps.sites), copy(ps.corners), ps.width, ps.height, ps.skin)
+Base.copy(ps::Rectangle) = typeof(ps)(copy(ps.g), copy(ps.sites), copy(ps.corners), ps.width, ps.height, ps.skin)
 
 function Roly.overlap(p1::SpeciesAndPose{<:Rectangle}, p2::SpeciesAndPose{<:Rectangle}; kwargs...)
     s1, pose1 = p1
@@ -68,8 +65,7 @@ nsites(ps::DenseRectangle) = length(ps.sites)
 bindingsite(ps::DenseRectangle, i::Integer) = ps.sites[i]
 isconvex(::DenseRectangle) = true
 bounding_radius(ps::DenseRectangle) = sqrt(ps.width^2 + ps.height^2) / 2
-Base.copy(ps::DenseRectangle) =
-    typeof(ps)(copy(ps.g), copy(ps.sites), copy(ps.corners), ps.width, ps.height, ps.skin)
+Base.copy(ps::DenseRectangle) = typeof(ps)(copy(ps.g), copy(ps.sites), copy(ps.corners), ps.width, ps.height, ps.skin)
 
 function Roly.overlap(p1::SpeciesAndPose{<:DenseRectangle}, p2::SpeciesAndPose{<:DenseRectangle}; kwargs...)
     s1, pose1 = p1

@@ -32,31 +32,27 @@ struct BindingSite{P<:Pose,F<:Real}
     stab::Int
     locking::Bool
 end
-function BindingSite(
-    pose::P,
-    color::Integer,
-    vertices::UnitRange{<:Integer},
-    touching_tolerance::Real,
-    alignment_tolerance::Real,
-    sitesym::Integer=1,
-    stab::Integer=1,
-    locking::Bool=true,
-) where {P<:Pose}
+function BindingSite(pose::P,
+                     color::Integer,
+                     vertices::UnitRange{<:Integer},
+                     touching_tolerance::Real,
+                     alignment_tolerance::Real,
+                     sitesym::Integer=1,
+                     stab::Integer=1,
+                     locking::Bool=true) where {P<:Pose}
     F = eltype(P)
-    return BindingSite{P,F}(
-        pose, color, vertices, convert(F, touching_tolerance), convert(F, alignment_tolerance), sitesym, stab, locking
-    )
+    return BindingSite{P,F}(pose, color, vertices, convert(F, touching_tolerance), convert(F, alignment_tolerance),
+                            sitesym, stab, locking)
 end
 
-@inline BindingSite(
-    site::BindingSite;
-    pose=site.pose,
-    color=site.color,
-    vertices=site.vertices,
-    sitesym=site.sitesym,
-    stab=site.stab,
-    locking=site.locking,
-) = typeof(site)(pose, color, vertices, site.touching_tolerance, site.alignment_tolerance, sitesym, stab, locking)
+@inline BindingSite(site::BindingSite;
+                    pose=site.pose,
+                    color=site.color,
+                    vertices=site.vertices,
+                    sitesym=site.sitesym,
+                    stab=site.stab,
+                    locking=site.locking) = typeof(site)(pose, color, vertices, site.touching_tolerance,
+                                                         site.alignment_tolerance, sitesym, stab, locking)
 
 Base.:(==)(b1::BindingSite, b2::BindingSite) = b1.vertices == b2.vertices && b1.color == b2.color
 Base.hash(b::BindingSite, h::UInt) = hash(b.color, hash(b.vertices, h))
@@ -87,8 +83,8 @@ end
 Base.show(io::Core.IO, tw::BondTwist) = print(io, "BondTwist(", tw.t, "/", tw.n, ")")
 
 @inline standard_rotation(::Type{F}, ::Val{2}, args...) where {F} = Angle2d{F}(π)
-@inline standard_rotation(::Type{F}, ::Val{3}, t::Integer=0, ntwists::Integer=1) where {F} =
-    RotXYZ{F}(2F(π) * t / ntwists, 0, π)
+@inline standard_rotation(::Type{F}, ::Val{3}, t::Integer=0, ntwists::Integer=1) where {F} = RotXYZ{F}(2F(π) * t /
+                                                                                                       ntwists, 0, π)
 @inline standard_rotation(::Type{F}, ::Val{3}, tw::BondTwist) where {F} = standard_rotation(F, Val(3), tw.t, tw.n)
 
 """
@@ -108,10 +104,13 @@ can only be determined up to symmetry transformations.
 If there are `ntwists` admissable twists, then any twist angle that is a multiple of `2π/ntwists`
 is valid, and `t` indexes them from 0.
 """
-@inline standard_twist(b::BindingSite{<:Pose{D,F}}, t::Integer=0, ntwists::Integer=1) where {D,F} =
-    b.pose * standard_rotation(F, Val(D), t, ntwists)
-@inline standard_twist(p::Pose{D,F}, t::Integer=0, ntwists::Integer=1) where {D,F} =
-    p * standard_rotation(F, Val(D), t, ntwists)
+@inline standard_twist(b::BindingSite{<:Pose{D,F}}, t::Integer=0, ntwists::Integer=1) where {D,F} = b.pose *
+                                                                                                    standard_rotation(F,
+                                                                                                                      Val(D),
+                                                                                                                      t,
+                                                                                                                      ntwists)
+@inline standard_twist(p::Pose{D,F}, t::Integer=0, ntwists::Integer=1) where {D,F} = p * standard_rotation(F, Val(D), t,
+                                                                                                           ntwists)
 @inline standard_twist(b::BindingSite, tw::BondTwist) = standard_twist(b, tw.t, tw.n)
 @inline standard_twist(p::Pose, tw::BondTwist) = standard_twist(p, tw.t, tw.n)
 
@@ -151,7 +150,7 @@ and need to be caught through canonization.
 
 Return an iterator over the [`BondTwist`](@ref)s a bond between `b1` and `b2` admits.
 """
-@inline bondtwists(b1::BindingSite, b2::BindingSite) = (n = twistfreedom(b1, b2); (BondTwist(t, n) for t in 0:(n - 1)))
+@inline bondtwists(b1::BindingSite, b2::BindingSite) = (n=twistfreedom(b1, b2); (BondTwist(t, n) for t in 0:(n - 1)))
 
 """
     distinctbondtwists(bbody::BindingSite, battach::BindingSite)
@@ -178,7 +177,9 @@ struct Contact
     twist::BondTwist
 end
 
-Base.show(io::Core.IO, c::Contact) = print(io, "Contact[", c.vs1, "-", c.vs2, ", twist ", c.twist.t, "/", c.twist.n, "]")
+function Base.show(io::Core.IO, c::Contact)
+    return print(io, "Contact[", c.vs1, "-", c.vs2, ", twist ", c.twist.t, "/", c.twist.n, "]")
+end
 
 """
     contact_pairing(c::Contact)
@@ -202,8 +203,9 @@ the solutions of
 pairing count never depends on the twist, and the graph records which twist a bond is in.
 """
 @inline contact_pairing(c::Contact) = contact_pairing(c.vs1, c.vs2, c.twist)
-@inline contact_pairing(vs1::UnitRange{<:Integer}, vs2::UnitRange{<:Integer}, tw::BondTwist) =
-    contact_pairing(vs1, vs2, tw.t, tw.n)
+@inline contact_pairing(vs1::UnitRange{<:Integer}, vs2::UnitRange{<:Integer}, tw::BondTwist) = contact_pairing(vs1, vs2,
+                                                                                                               tw.t,
+                                                                                                               tw.n)
 
 @inline function contact_pairing(vs1::UnitRange{<:Integer}, vs2::UnitRange{<:Integer}, t::Integer=0, ntwists::Integer=1)
     k1, k2 = length(vs1), length(vs2)
@@ -217,13 +219,10 @@ end
 # in opposite directions. Zero-based, and `(0, 0)` for the untwisted bond.
 @inline function _twist_shift(k1::Int, k2::Int, K::Int, t::Integer, ntwists::Integer)
     t == 0 && return 0, 0
-    K % ntwists == 0 || throw(
-        ArgumentError(
-            "a bond in $ntwists twists cannot be encoded by sites of $k1 and $k2 graph vertices: " *
-            "$ntwists must divide lcm($k1, $k2) = $K. Give the sites more vertices, i.e. a graph built " *
-            "by `dartencoding` rather than `cycleencoding`, or declare a smaller sitesym.",
-        ),
-    )
+    K % ntwists == 0 ||
+        throw(ArgumentError("a bond in $ntwists twists cannot be encoded by sites of $k1 and $k2 graph vertices: " *
+                            "$ntwists must divide lcm($k1, $k2) = $K. Give the sites more vertices, i.e. a graph built " *
+                            "by `dartencoding` rather than `cycleencoding`, or declare a smaller sitesym."))
     s1, s2 = K ÷ k1, K ÷ k2
     m = t * K ÷ ntwists
     # u*s1 = 1 (mod s2), so a0 = m*u solves the congruence mod s2 and hence mod K once b0
@@ -286,12 +285,12 @@ function isincontact(b1::BindingSite, b2::BindingSite)
 end
 
 function Base.show(io::Core.IO, b::BindingSite)
-    print(io, "BindingSite[c=$(b.color), vs=$(b.vertices)]")
+    return print(io, "BindingSite[c=$(b.color), vs=$(b.vertices)]")
 end
 function Base.show(io::Core.IO, ::MIME"text/plain", b::BindingSite)
     println(io, "$(dimension(b.pose))-dimensional BindingSite:")
     print(io, " - color: \t")
     println(io, b.color)
     print(io, " - vertices:\t$(b.vertices)\n")
-    print(io, " - pose: \t$(b.pose)")
+    return print(io, " - pose: \t$(b.pose)")
 end

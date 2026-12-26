@@ -206,7 +206,6 @@ See also [`isacyclic`](@ref), [`isbounded`](@ref).
 isconfined(rules::BindingRules) = isconfined(SnakeGraph(rules))
 isconfined(sg::SnakeGraph) = isempty(_unconfinedcomponents(sg))
 
-
 mutable struct _Snake{Q<:Particle}
     particles::Vector{Q}
     nodes::Vector{Int}
@@ -264,7 +263,7 @@ function _walksnakes(sg::SnakeGraph, unconfined::BitVector, root::Integer, maxle
             isnothing(w) && continue
             # with `threaded`, two tasks can find a witness at once; keep the first
             lock(witnesslock) do
-                isnothing(witness[]) && (witness[] = w)
+                return isnothing(witness[]) && (witness[] = w)
             end
             return BREAK
         end

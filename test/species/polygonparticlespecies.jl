@@ -65,7 +65,7 @@ using Roly: PolygonParticleSpecies, UnitTriangle, UnitSquare, UnitHexagon,
     for (dx, dy) in ((1.0, 1.0), (1.1, 1.1), (1.01, 0.0), (2.0, 0.5))
         @test !overlap(UnitSquare => id, UnitSquare => at(dx, dy))
     end
-    
+
     # The same for the other two regular tilings, at their own lattice-adjacent orientations.
     @test overlap(UnitHexagon => id, UnitHexagon => at(0.9, 0.9))
     @test overlap(UnitTriangle => id, UnitTriangle => at(0.1, 0.1, π))
@@ -78,13 +78,13 @@ using Roly: PolygonParticleSpecies, UnitTriangle, UnitSquare, UnitHexagon,
     @test nsites(UnitHexagon) == 6
 
     @test symmetrynumber(UnitSquare) == 1
-    @test symmetrynumber(PolygonParticleSpecies(4; colors=[1,1,1,1])) == 4
+    @test symmetrynumber(PolygonParticleSpecies(4; colors=[1, 1, 1, 1])) == 4
 
     @test symmetrynumber(UnitTriangle) == 1
-    @test symmetrynumber(PolygonParticleSpecies(3; colors=[1,1,1])) == 3
+    @test symmetrynumber(PolygonParticleSpecies(3; colors=[1, 1, 1])) == 3
 
     @test symmetrynumber(UnitHexagon) == 1
-    @test symmetrynumber(PolygonParticleSpecies(6; colors=[1,1,1,1,1,1])) == 6
+    @test symmetrynumber(PolygonParticleSpecies(6; colors=[1, 1, 1, 1, 1, 1])) == 6
 
     # the symmetric counterparts differ from the defaults in coloring alone: one color throughout,
     # so the body keeps its rotation group where a color per edge leaves it none

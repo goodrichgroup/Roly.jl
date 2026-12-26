@@ -30,5 +30,3 @@ include("testutils.jl")
         include("species/metaparticlespecies.jl")
     end
 end;
-
-

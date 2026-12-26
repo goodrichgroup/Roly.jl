@@ -11,7 +11,7 @@ Crafts.jl depends on it, so changes to exported names or their behavior affect C
 
 ## Code
 
-- Format Julia code in blue style with a line width of 120 (see `.JuliaFormatter.toml`), and format only the files you change.
+- Format Julia code in YAS style with a line width of 120 (see `.JuliaFormatter.toml`), and format only the files you change.
 - Comment only when necessary.
 - Do not use filler lines of repeated characters in comments, and use `###` where a separator is needed.
 - Never align `=` signs with whitespace.

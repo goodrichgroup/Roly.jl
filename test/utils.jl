@@ -23,7 +23,7 @@ using Roly: sat_overlap, edgenormals
     add_edge!(g, 1, 2)
     add_edge!(g, 2, 3)
     add_edge!(g, 1, 3)
-    h = NautyGraph(; vertex_labels=[1,2,3,4])
+    h = NautyGraph(; vertex_labels=[1, 2, 3, 4])
     add_edge!(h, 1, 3)
     add_edge!(h, 2, 4)
 
@@ -42,9 +42,8 @@ using Roly: sat_overlap, edgenormals
     at(x, y, θ=0.0) = Pose(SVector(x, y), Angle2d(θ))
     square(a) = [SVector(a/2, a/2), SVector(a/2, -a/2), SVector(-a/2, -a/2), SVector(-a/2, a/2)]
     unit = square(1.0)
-    ov(p1, p2, skin=0.0; cs=unit) =
-        sat_overlap(Iterators.flatten((edgenormals(cs, p1), edgenormals(cs, p2))),
-                    cs, p1, cs, p2, skin)
+    ov(p1, p2, skin=0.0; cs=unit) = sat_overlap(Iterators.flatten((edgenormals(cs, p1), edgenormals(cs, p2))),
+                                                cs, p1, cs, p2, skin)
 
     @test ov(id, id)
     @test ov(id, at(0.5, 0.0))

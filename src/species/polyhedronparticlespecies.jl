@@ -29,7 +29,7 @@ relative orientations.
 `twists` turns a face's binding site about its own normal, by an angle in radians.
 """
 function PolyhedronParticleSpecies(p::Polyhedron; colors=1:nfaces(p), locking=true, twists=0)
-    _polyhedronspecies(p, colors, locking, twists, nothing)
+    return _polyhedronspecies(p, colors, locking, twists, nothing)
 end
 
 # `usecycle` forces an encoding; see `_facesites`. Internal, and the reason the public
@@ -43,20 +43,17 @@ function _polyhedronspecies(p::Polyhedron{F}, colors, locking, twists, usecycle:
     tol = sqrt(eps(F)) * rmax
     turns = F.(_expandperface(twists, n, "twists"))
 
-    g, sites = _facesites(
-        p,
-        fs -> _faceposes(p, fs),
-        colors,
-        _expandperface(locking, n, "locking flags"),
-        turns,
-        usecycle,
-        tol,
-        tol / rmin,
-    )
+    g, sites = _facesites(p,
+                          fs -> _faceposes(p, fs),
+                          colors,
+                          _expandperface(locking, n, "locking flags"),
+                          turns,
+                          usecycle,
+                          tol,
+                          tol / rmin)
 
-    return check_encoding(
-        PolyhedronParticleSpecies{F,eltype(sites)}(g, sites, p, turns, facenormals(p), _edgedirections(p), rmin, rmax, tol)
-    )
+    return check_encoding(PolyhedronParticleSpecies{F,eltype(sites)}(g, sites, p, turns, facenormals(p),
+                                                                     _edgedirections(p), rmin, rmax, tol))
 end
 
 """
@@ -71,7 +68,7 @@ function _faceposes(p::Polyhedron{F}, fs::Vector{Vector{Int}}) where {F}
         x = facecentroid(p, i)
         ex = facenormal(p, i)
         ez = normalize((corners(p)[fs[i][1]] + corners(p)[fs[i][2]]) / 2 - x)
-        P(x, RotMatrix3{F}(hcat(ex, cross(ez, ex), ez)))
+        return P(x, RotMatrix3{F}(hcat(ex, cross(ez, ex), ez)))
     end
 end
 
@@ -92,17 +89,15 @@ function Base.show(io::Core.IO, ps::PolyhedronParticleSpecies)
 end
 
 function Base.copy(ps::PolyhedronParticleSpecies)
-    return typeof(ps)(
-        copy(ps.g),
-        copy(ps.sites),
-        copy(ps.polyhedron),
-        copy(ps.twists),
-        copy(ps.normals),
-        copy(ps.edgedirections),
-        ps.rmin,
-        ps.rmax,
-        ps.skin,
-    )
+    return typeof(ps)(copy(ps.g),
+                      copy(ps.sites),
+                      copy(ps.polyhedron),
+                      copy(ps.twists),
+                      copy(ps.normals),
+                      copy(ps.edgedirections),
+                      ps.rmin,
+                      ps.rmax,
+                      ps.skin)
 end
 
 graphrep(p::PolyhedronParticleSpecies) = p.g
@@ -118,14 +113,12 @@ locking and twists of its sites, the arguments of [`PolyhedronParticleSpecies`](
 """
 function todict(ps::PolyhedronParticleSpecies)
     p = polyhedron(ps)
-    return Dict{String,Any}(
-        "type" => _typetag(ps),
-        "corners" => [collect(c) for c in corners(p)],
-        "faces" => [collect(f) for f in faces(p)],
-        "colors" => [color(b) for b in ps.sites],
-        "locking" => [b.locking for b in ps.sites],
-        "twists" => copy(ps.twists),
-    )
+    return Dict{String,Any}("type" => _typetag(ps),
+                            "corners" => [collect(c) for c in corners(p)],
+                            "faces" => [collect(f) for f in faces(p)],
+                            "colors" => [color(b) for b in ps.sites],
+                            "locking" => [b.locking for b in ps.sites],
+                            "twists" => copy(ps.twists))
 end
 
 """
@@ -135,9 +128,8 @@ Return the polyhedron species that `d`, written by [`todict`](@ref), describes.
 """
 function fromdict(::Type{<:PolyhedronParticleSpecies}, d)
     p = Polyhedron([Float64.(c) for c in d["corners"]], [Int.(f) for f in d["faces"]])
-    return PolyhedronParticleSpecies(
-        p; colors=Int.(d["colors"]), locking=Bool.(d["locking"]), twists=Float64.(d["twists"])
-    )
+    return PolyhedronParticleSpecies(p; colors=Int.(d["colors"]), locking=Bool.(d["locking"]),
+                                     twists=Float64.(d["twists"]))
 end
 bounding_radius(ps::PolyhedronParticleSpecies) = ps.rmax
 
@@ -149,9 +141,8 @@ Return the [`Polyhedron`](@ref) the species was built from.
 polyhedron(ps::PolyhedronParticleSpecies) = ps.polyhedron
 corners(ps::PolyhedronParticleSpecies) = corners(ps.polyhedron)
 
-function overlap(
-    p1::SpeciesAndPose{<:PolyhedronParticleSpecies}, p2::SpeciesAndPose{<:PolyhedronParticleSpecies}; kwargs...
-)
+function overlap(p1::SpeciesAndPose{<:PolyhedronParticleSpecies}, p2::SpeciesAndPose{<:PolyhedronParticleSpecies};
+                 kwargs...)
     spcs1, pose1 = p1
     spcs2, pose2 = p2
     skin = spcs1.skin + spcs2.skin
@@ -163,11 +154,10 @@ function overlap(
     d < (spcs1.rmin + spcs2.rmin) - skin && return true
 
     # separating axes
-    axes = Iterators.flatten((
-        (pose1.psi * nrm for nrm in spcs1.normals),
-        (pose2.psi * nrm for nrm in spcs2.normals),
-        (cross(pose1.psi * e1, pose2.psi * e2) for e1 in spcs1.edgedirections, e2 in spcs2.edgedirections),
-    ))
+    axes = Iterators.flatten(((pose1.psi * nrm for nrm in spcs1.normals),
+                              (pose2.psi * nrm for nrm in spcs2.normals),
+                              (cross(pose1.psi * e1, pose2.psi * e2)
+                               for e1 in spcs1.edgedirections, e2 in spcs2.edgedirections)))
     return sat_overlap(axes, corners(spcs1), pose1, corners(spcs2), pose2, skin)
 end
 
@@ -229,7 +219,6 @@ A uniform antiprism over a regular `n`-gon with edge length `a`, with one bindin
 face. Rotation group `D_n`, except for `UnitAntiprism(3)` which is a regular octahedron.
 """
 UnitAntiprism(n::Integer, a::Real=1.0; kwargs...) = PolyhedronParticleSpecies(Antiprism(n, a); kwargs...)
-
 
 """
     SymmetricUnitTetrahedron

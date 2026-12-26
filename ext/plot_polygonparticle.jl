@@ -38,17 +38,15 @@ function _edgesegment(A, B, ψA, ψB, cornerradius::Real, thickness::Real)
     u(φ) = Point(cos(φ), sin(φ))
     o1, o2 = Point(r * tan(ψA), -r), Point(L - r * tan(ψB), -r)
     i1, i2 = Point((t + r) * tan(ψA), -t - r), Point(L - (t + r) * tan(ψB), -t - r)
-    return BezierPath([
-        MoveTo(T(o1 + r * u(π / 2 + ψA))),
-        EllipticalArc(T(o1), r, r, 0, θ + π / 2 + ψA, θ + π / 2),
-        LineTo(T(o2 + r * u(π / 2))),
-        EllipticalArc(T(o2), r, r, 0, θ + π / 2, θ + π / 2 - ψB),
-        LineTo(T(i2 + r * u(π / 2 - ψB))),
-        EllipticalArc(T(i2), r, r, 0, θ + π / 2 - ψB, θ + π / 2),
-        LineTo(T(i1 + r * u(π / 2))),
-        EllipticalArc(T(i1), r, r, 0, θ + π / 2, θ + π / 2 + ψA),
-        ClosePath(),
-    ])
+    return BezierPath([MoveTo(T(o1 + r * u(π / 2 + ψA))),
+                       EllipticalArc(T(o1), r, r, 0, θ + π / 2 + ψA, θ + π / 2),
+                       LineTo(T(o2 + r * u(π / 2))),
+                       EllipticalArc(T(o2), r, r, 0, θ + π / 2, θ + π / 2 - ψB),
+                       LineTo(T(i2 + r * u(π / 2 - ψB))),
+                       EllipticalArc(T(i2), r, r, 0, θ + π / 2 - ψB, θ + π / 2),
+                       LineTo(T(i1 + r * u(π / 2))),
+                       EllipticalArc(T(i1), r, r, 0, θ + π / 2, θ + π / 2 + ψA),
+                       ClosePath()])
 end
 
 # One band per edge, in site order, each drawn so that the inside lies to its right.

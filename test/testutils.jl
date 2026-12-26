@@ -1,15 +1,19 @@
 # Helpers shared across the test suite.
 
 # helper functions to override encoding choice
-dartspecies(p; colors=1:Roly.nfaces(p), locking=true, twists=0) =
-    Roly._polyhedronspecies(p, colors, locking, twists, false)
-cyclespecies(p; colors=1:Roly.nfaces(p), locking=true, twists=0) =
-    Roly._polyhedronspecies(p, colors, locking, twists, true)
+function dartspecies(p; colors=1:Roly.nfaces(p), locking=true, twists=0)
+    return Roly._polyhedronspecies(p, colors, locking, twists, false)
+end
+function cyclespecies(p; colors=1:Roly.nfaces(p), locking=true, twists=0)
+    return Roly._polyhedronspecies(p, colors, locking, twists, true)
+end
 
-dartsphere(p, r=1; colors=1:Roly.nfaces(p), locking=true, twists=0) =
-    Roly._patchysphere(p, r, colors, locking, twists, false)
-cyclesphere(p, r=1; colors=1:Roly.nfaces(p), locking=true, twists=0) =
-    Roly._patchysphere(p, r, colors, locking, twists, true)
+function dartsphere(p, r=1; colors=1:Roly.nfaces(p), locking=true, twists=0)
+    return Roly._patchysphere(p, r, colors, locking, twists, false)
+end
+function cyclesphere(p, r=1; colors=1:Roly.nfaces(p), locking=true, twists=0)
+    return Roly._patchysphere(p, r, colors, locking, twists, true)
+end
 
 # helper function to disable the onlattice check
 function withoutlattice(rules::BindingRules)

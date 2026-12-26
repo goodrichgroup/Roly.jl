@@ -53,19 +53,15 @@ function _facemesh!(pts, tris, ptcolors, p::Polyhedron, pose::Pose, colors, bord
     return nothing
 end
 
-function particlemesh(
-    spcs::PolyhedronParticleSpecies{F},
-    pose::Pose=Pose{3,F}();
-    sitecolor=nothing,
-    speciesindex=nothing,
-    rules=nothing,
-    alpha=0.8,
-    border=0.035,
-    kwargs...,
-) where {F}
-    _, _, colors, _ = _resolve_colors(
-        spcs, speciesindex, rules, sitecolor; bond_tint=FACE_TINT, inert_color=nothing
-    )
+function particlemesh(spcs::PolyhedronParticleSpecies{F},
+                      pose::Pose=Pose{3,F}();
+                      sitecolor=nothing,
+                      speciesindex=nothing,
+                      rules=nothing,
+                      alpha=0.8,
+                      border=0.035,
+                      kwargs...) where {F}
+    _, _, colors, _ = _resolve_colors(spcs, speciesindex, rules, sitecolor; bond_tint=FACE_TINT, inert_color=nothing)
     facecolors = [RGBAf(c, alpha) for c in colors]
     bordercolors = [RGBAf(_shade(c, 0.35), alpha) for c in colors]
 
@@ -74,9 +70,8 @@ function particlemesh(
     return pts, tris, ptcolors
 end
 
-function plot_particlespecies!(
-    ax, spcs::PolyhedronParticleSpecies{F}, pose::Pose=Pose{3,F}(); shading=NoShading, kwargs...
-) where {F}
+function plot_particlespecies!(ax, spcs::PolyhedronParticleSpecies{F}, pose::Pose=Pose{3,F}(); shading=NoShading,
+                               kwargs...) where {F}
     pts, tris, ptcolors = particlemesh(spcs, pose; kwargs...)
     # Flat shading, because the point of the pale tints is that a face's color identifies it.
     # Diffuse lighting would darken faces by their orientation and swamp that.

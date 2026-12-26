@@ -31,14 +31,10 @@ function _metaparts(spcs::MetaParticleSpecies, pose, speciesindex, rules, siteco
     poly = polyform(spcs)
     inner = bindingrules(poly)
     wash = isnothing(interiorcolor) ? RGBf(INERT_COLOR) : RGBf(interiorcolor)
-    return [
-        (
-            species(inner, part.speciesindex),
-            pose * part.pose,
-            part.speciesindex,
-            (_, k) -> get(exposed, ParticleSiteLoc(p, k), wash),
-        ) for (p, part) in enumerate(poly.particles)
-    ]
+    return [(species(inner, part.speciesindex),
+             pose * part.pose,
+             part.speciesindex,
+             (_, k) -> get(exposed, ParticleSiteLoc(p, k), wash)) for (p, part) in enumerate(poly.particles)]
 end
 
 """
@@ -47,15 +43,13 @@ end
 Merge the meshes of the particles `spcs` wraps into one, so a meta-assembly depth-sorts as a
 whole. `nothing` if any constituent has no mesh form, as in 2D.
 """
-function particlemesh(
-    spcs::MetaParticleSpecies{D,F},
-    pose::Pose=Pose{D,F}();
-    sitecolor=nothing,
-    speciesindex=nothing,
-    rules=nothing,
-    interiorcolor=nothing,
-    kwargs...,
-) where {D,F}
+function particlemesh(spcs::MetaParticleSpecies{D,F},
+                      pose::Pose=Pose{D,F}();
+                      sitecolor=nothing,
+                      speciesindex=nothing,
+                      rules=nothing,
+                      interiorcolor=nothing,
+                      kwargs...) where {D,F}
     pts, tris, cols = Point3f[], NTuple{3,Int}[], RGBAf[]
     for (ps, ppose, si, sc) in _metaparts(spcs, pose, speciesindex, rules, sitecolor, interiorcolor)
         geom = particlemesh(ps, ppose; sitecolor=sc, speciesindex=si, rules=nothing, kwargs...)
@@ -79,16 +73,14 @@ Draw a meta-particle as the polyform it wraps, recolored to the sites it exposes
 `interiorcolor` overrides the color the rest of the polyform is drawn in; by default it is
 `INERT_COLOR`, since nothing can attach through those sites at this level.
 """
-function plot_particlespecies!(
-    ax,
-    spcs::MetaParticleSpecies{D,F},
-    pose::Pose=Pose{D,F}();
-    sitecolor=nothing,
-    speciesindex=nothing,
-    rules=nothing,
-    interiorcolor=nothing,
-    kwargs...,
-) where {D,F}
+function plot_particlespecies!(ax,
+                               spcs::MetaParticleSpecies{D,F},
+                               pose::Pose=Pose{D,F}();
+                               sitecolor=nothing,
+                               speciesindex=nothing,
+                               rules=nothing,
+                               interiorcolor=nothing,
+                               kwargs...) where {D,F}
     parts = _metaparts(spcs, pose, speciesindex, rules, sitecolor, interiorcolor)
     geom = particlemesh(spcs, pose; sitecolor, speciesindex, rules, interiorcolor, kwargs...)
     if !isnothing(geom)

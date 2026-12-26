@@ -52,7 +52,7 @@
         @test nv(gm) == nv(gp) && ne(gm) == ne(gp)
         # identical up to the labeling, which differs by construction: open-site vertices carry
         # their colors and every species' labels are shifted into a global range
-        flatten(g) = (h = copy(g); setlabels!(h, fill(Cint(1), nv(h))); nauty(h; canonize=true); h)
+        flatten(g) = (h=copy(g); setlabels!(h, fill(Cint(1), nv(h))); nauty(h; canonize=true); h)
         @test flatten(gm) == flatten(gp)
     end
 
@@ -97,7 +97,8 @@
         @test [color(bindingsite(MetaParticleSpecies(dimer, reverse(pair)), i)) for i in 1:2] ==
               reverse([color(bindingsite(dimer, l)) for l in opensitelocs(dimer)])
 
-        bound = [ParticleSiteLoc(p, k) for p in 1:nparticles(dimer) for k in 1:nsites(UnitSquare)
+        bound = [ParticleSiteLoc(p, k) for p in 1:nparticles(dimer)
+                 for k in 1:nsites(UnitSquare)
                  if ParticleSiteLoc(p, k) ∉ Set(exposedsitelocs(dimer))]
         @test length(bound) == 2
         @test_throws ArgumentError MetaParticleSpecies(dimer, bound[1:1])
@@ -147,7 +148,6 @@
         end
         @test isempty(opensitelocs(trimer))
         @test_throws ArgumentError MetaParticleSpecies(trimer)
-
     end
 
     @testset "3D: symmetry and twist freedom come from the polyform" begin
@@ -279,8 +279,9 @@
         @test interactionmatrix(inducedrules(both)) == interactionmatrix(chainlike)
 
         # there is nothing to lift when the polyforms were built under different rules
-        @test_throws ArgumentError BindingRules([mono, MetaParticleSpecies(Polyform(BindingRules([1 1 1 1],
-                                                                                                UnitSquare), 1))])
+        @test_throws ArgumentError BindingRules([mono,
+                                                 MetaParticleSpecies(Polyform(BindingRules([1 1 1 1],
+                                                                                           UnitSquare), 1))])
         # nor when a recoloring has taken the sites out of the underlying rules' vocabulary
         @test_throws ArgumentError BindingRules(MetaParticleSpecies(dimer; colors=[99, 100]))
 
@@ -328,8 +329,9 @@
         sides(p) = [i for i in 1:nfaces(p) if abs(facenormal(p, i)[3]) < 1e-8]
         sticky(shp, s) = PolyhedronParticleSpecies(shp; colors=[i in s ? 1 : 2 for i in 1:nfaces(shp)])
         tri3, hex3 = Prism(3, 1.0; h=2.0), Prism(6, 1.0; h=2.0)
-        prismrules(shp) = (s = sides(shp); BindingRules([1 first(s) 1 first(s)], sticky(shp, s)))
-        ring3 = only(p for p in polygen(prismrules(tri3); maxsize=6)
+        prismrules(shp) = (s=sides(shp); BindingRules([1 first(s) 1 first(s)], sticky(shp, s)))
+        ring3 = only(p
+                     for p in polygen(prismrules(tri3); maxsize=6)
                      if nparticles(p) == 6 && length(opensitelocs(p)) == 6)
         mp3 = MetaParticleSpecies(ring3)
         @test nsites(mp3) == 6
@@ -391,7 +393,7 @@
         # a north one, which no two squares can do under `sqrules`
         bent = MetaParticleSpecies(block)
         west, north = findfirst(i -> color(bindingsite(bent, i)) == 2, 1:nsites(bent)),
-        findfirst(i -> color(bindingsite(bent, i)) == 3, 1:nsites(bent))
+                      findfirst(i -> color(bindingsite(bent, i)) == 3, 1:nsites(bent))
         pair = first(p for p in polygen(BindingRules([1 west 1 north], bent); maxsize=2)
                      if nparticles(p) == 2)
         @test_throws ArgumentError recast(pair, sqrules)
@@ -415,9 +417,9 @@
 
         ### a substitution replaces a species by a polyform, meta-species or not
         @test nparticles(recast(Polyform(chainlike, 1), chainlike;
-                                 substitutions=Dict(1 => dimer))) == 2
+                                substitutions=Dict(1 => dimer))) == 2
         @test graphrep(recast(Polyform(chainlike, 1), chainlike;
-                               substitutions=Dict(1 => dimer))) == graphrep(dimer)
+                              substitutions=Dict(1 => dimer))) == graphrep(dimer)
 
         # a substitution written by hand has to be a polyform of the target rules, whatever
         # species it happens to wear

@@ -18,7 +18,7 @@ end
 
 function fromjld2(file::AbstractString)
     return jldopen(file, "r") do f
-        Dict{String,Any}(k => k == "polyforms" ? _readpolyforms(f[k]) : _read(f[k]) for k in keys(f))
+        return Dict{String,Any}(k => k == "polyforms" ? _readpolyforms(f[k]) : _read(f[k]) for k in keys(f))
     end
 end
 
@@ -69,10 +69,8 @@ function _readpolyforms(g::JLD2.Group)
     ps = Vector{Dict{String,Any}}(undef, length(nparticles))
     a = b = 0
     for i in eachindex(nparticles)
-        ps[i] = Dict{String,Any}(
-            "species" => species[(a + 1):(a + nparticles[i])],
-            "bonds" => [bonds[:, j] for j in (b + 1):(b + nbonds[i])],
-        )
+        ps[i] = Dict{String,Any}("species" => species[(a + 1):(a + nparticles[i])],
+                                 "bonds" => [bonds[:, j] for j in (b + 1):(b + nbonds[i])])
         a += nparticles[i]
         b += nbonds[i]
     end

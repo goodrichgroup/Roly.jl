@@ -65,9 +65,10 @@ The normals of a 2D polygon's edges, in world coordinates: candidate separating
 axes for [`sat_overlap`](@ref). Only the direction matters, so the sign is not fixed.
 """
 function edgenormals(corners, pose)
-    (let e = pose.psi * (corners[mod1(i + 1, length(corners))] - corners[i])
-        SVector(-e[2], e[1])
-    end for i in eachindex(corners))
+    return (let e = pose.psi * (corners[mod1(i + 1, length(corners))] - corners[i])
+                SVector(-e[2], e[1])
+            end
+            for i in eachindex(corners))
 end
 
 """
@@ -77,13 +78,11 @@ Return `true` if removing vertices `vs` from `g` disconnects the graph.
 
 `target`, `dist`, and `queue` are buffer arrays of length `nv(g)`, which will be modified.
 """
-function is_cutset(
-    g::AbstractNautyGraph,
-    vs::AbstractVector{<:Integer};
-    target::AbstractVector{Bool}=zeros(Bool, nv(g)),
-    dist::AbstractVector{<:Integer}=zeros(Int, nv(g)),
-    queue::AbstractVector{<:Integer}=zeros(Int, nv(g)),
-)
+function is_cutset(g::AbstractNautyGraph,
+                   vs::AbstractVector{<:Integer};
+                   target::AbstractVector{Bool}=zeros(Bool, nv(g)),
+                   dist::AbstractVector{<:Integer}=zeros(Int, nv(g)),
+                   queue::AbstractVector{<:Integer}=zeros(Int, nv(g)))
     fill!(target, false)
     fill!(dist, -1)
     for v in vs

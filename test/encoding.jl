@@ -11,28 +11,26 @@ using Graphs, NautyGraphs, LinearAlgebra, StaticArrays
 
 @testset "encoding" begin
     symnum(g) = convert(Int, order(nauty(g)[2]))
-    solids = [
-        ("Tetrahedron", Tetrahedron(), 4, 6, 4, 12),
-        ("Cube", Cube(), 8, 12, 6, 24),
-        ("Octahedron", Octahedron(), 6, 12, 8, 24),
-        ("Dodecahedron", Dodecahedron(), 20, 30, 12, 60),
-        ("Icosahedron", Icosahedron(), 12, 30, 20, 60),
-        # Pyramid(n) is C_n. Pyramid(3) is combinatorially a tetrahedron but its default
-        # height makes the vertical edges longer than the base edges, so its true group is C_3.
-        ("Pyramid(3)", Pyramid(3), 4, 6, 4, 3),
-        ("Pyramid(5)", Pyramid(5), 6, 10, 6, 5),
-        ("Pyramid(7)", Pyramid(7), 8, 14, 8, 7),
-        # Prism(n) is D_n, except Prism(4) whose default height makes it a cube.
-        ("Prism(3)", Prism(3), 6, 9, 5, 6),
-        ("Prism(4)", Prism(4), 8, 12, 6, 24),
-        ("Prism(4,h=2)", Prism(4, 1.0; h=2.0), 8, 12, 6, 8),
-        ("Prism(5)", Prism(5), 10, 15, 7, 10),
-        ("Prism(8)", Prism(8), 16, 24, 10, 16),
-        # Antiprism(n) is D_n, except the uniform Antiprism(3) which is a regular octahedron.
-        ("Antiprism(3)", Antiprism(3), 6, 12, 8, 24),
-        ("Antiprism(4)", Antiprism(4), 8, 16, 10, 8),
-        ("Antiprism(5)", Antiprism(5), 10, 20, 12, 10),
-    ]
+    solids = [("Tetrahedron", Tetrahedron(), 4, 6, 4, 12),
+              ("Cube", Cube(), 8, 12, 6, 24),
+              ("Octahedron", Octahedron(), 6, 12, 8, 24),
+              ("Dodecahedron", Dodecahedron(), 20, 30, 12, 60),
+              ("Icosahedron", Icosahedron(), 12, 30, 20, 60),
+              # Pyramid(n) is C_n. Pyramid(3) is combinatorially a tetrahedron but its default
+              # height makes the vertical edges longer than the base edges, so its true group is C_3.
+              ("Pyramid(3)", Pyramid(3), 4, 6, 4, 3),
+              ("Pyramid(5)", Pyramid(5), 6, 10, 6, 5),
+              ("Pyramid(7)", Pyramid(7), 8, 14, 8, 7),
+              # Prism(n) is D_n, except Prism(4) whose default height makes it a cube.
+              ("Prism(3)", Prism(3), 6, 9, 5, 6),
+              ("Prism(4)", Prism(4), 8, 12, 6, 24),
+              ("Prism(4,h=2)", Prism(4, 1.0; h=2.0), 8, 12, 6, 8),
+              ("Prism(5)", Prism(5), 10, 15, 7, 10),
+              ("Prism(8)", Prism(8), 16, 24, 10, 16),
+              # Antiprism(n) is D_n, except the uniform Antiprism(3) which is a regular octahedron.
+              ("Antiprism(3)", Antiprism(3), 6, 12, 8, 24),
+              ("Antiprism(4)", Antiprism(4), 8, 16, 10, 8),
+              ("Antiprism(5)", Antiprism(5), 10, 20, 12, 10)]
 
     for (name, p, ncrn, nedg, nfac, _) in solids
         @test ncorners(p) == ncrn
@@ -303,5 +301,4 @@ using Graphs, NautyGraphs, LinearAlgebra, StaticArrays
         @test occursin("symmetry number of 4", err2.msg)
         @test occursin("rotational symmetry of 2", err2.msg)
     end
-
 end

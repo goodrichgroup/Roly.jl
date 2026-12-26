@@ -1,29 +1,26 @@
 @testset "enumeration" begin
-    I16 = BindingRules(
-        [1 3 2 3;
-         2 1 4 1;
-         2 2 3 2;
-         3 1 4 1],
-        UnitTriangle)
+    I16 = BindingRules([1 3 2 3;
+                        2 1 4 1;
+                        2 2 3 2;
+                        3 1 4 1],
+                       UnitTriangle)
 
-    I137 = BindingRules(
-        [1 2 2 1;
-         1 3 3 1;
-         1 3 3 2;
-         1 3 4 3;
-         2 1 3 3;
-         3 2 4 2;
-         3 1 4 2;
-         1 2 5 1], 
-        UnitTriangle)
+    I137 = BindingRules([1 2 2 1;
+                         1 3 3 1;
+                         1 3 3 2;
+                         1 3 4 3;
+                         2 1 3 3;
+                         3 2 4 2;
+                         3 1 4 2;
+                         1 2 5 1],
+                        UnitTriangle)
 
-    Icyc = BindingRules(
-        [1 3 2 3;
-         2 2 3 2;
-         3 3 1 1;
-         3 3 4 3;
-         4 2 1 1],
-        UnitTriangle)
+    Icyc = BindingRules([1 3 2 3;
+                         2 2 3 2;
+                         3 3 1 1;
+                         3 3 4 3;
+                         4 2 1 1],
+                        UnitTriangle)
 
     nstrs_16_enum = polyenum(I16).n
     nstrs_137_enum = polyenum(I137).n
@@ -41,7 +38,6 @@
     # @test nstrs_137_gen == 137
     # @test nstrs_cyc_gen == 283
 
-
     I_polymino = BindingRules([1 1 1 1], PolygonParticleSpecies(4, 1.0; colors=fill(1, 4)))
 
     # Number of one-sided polyminoes (https://oeis.org/A000988) [starting from 1]
@@ -49,7 +45,7 @@
     n_polyminoes_cumulative = cumsum(n_polyminoes)
 
     I_polyiamond = BindingRules([1 1 1 1], PolygonParticleSpecies(3, 1.0; colors=fill(1, 3)))
-    
+
     # Number of one-sided polyiamonds (https://oeis.org/A006534)
     n_polyiamonds = [1, 1, 1, 4, 6, 19, 43, 120, 307, 866]
     n_polyiamonds_cumulative = cumsum(n_polyiamonds)
@@ -62,16 +58,14 @@
                             PolyhedronParticleSpecies(shp; colors))
     end
 
-    lattice_animals = [
-        ("polycubes (https://oeis.org/A000162)", Cube(), 1:nfaces(Cube()),
-         [1, 1, 2, 8, 29, 166, 1023]),
-        ("polyominoes (https://oeis.org/A000105)", Prism(4, 1.0; h=2.0),
-         sidefaces(Prism(4, 1.0; h=2.0)), [1, 1, 2, 5, 12, 35, 108]),
-        ("polyiamonds (https://oeis.org/A000577)", Prism(3, 1.0; h=2.0),
-         sidefaces(Prism(3, 1.0; h=2.0)), [1, 1, 1, 3, 4, 12, 24]),
-        ("polyhexes (https://oeis.org/A000228)", Prism(6, 1.0; h=2.0),
-         sidefaces(Prism(6, 1.0; h=2.0)), [1, 1, 3, 7, 22, 82, 333]),
-    ]
+    lattice_animals = [("polycubes (https://oeis.org/A000162)", Cube(), 1:nfaces(Cube()),
+                        [1, 1, 2, 8, 29, 166, 1023]),
+                       ("polyominoes (https://oeis.org/A000105)", Prism(4, 1.0; h=2.0),
+                        sidefaces(Prism(4, 1.0; h=2.0)), [1, 1, 2, 5, 12, 35, 108]),
+                       ("polyiamonds (https://oeis.org/A000577)", Prism(3, 1.0; h=2.0),
+                        sidefaces(Prism(3, 1.0; h=2.0)), [1, 1, 1, 3, 4, 12, 24]),
+                       ("polyhexes (https://oeis.org/A000228)", Prism(6, 1.0; h=2.0),
+                        sidefaces(Prism(6, 1.0; h=2.0)), [1, 1, 3, 7, 22, 82, 333])]
 
     for (name, shp, sticky, want) in lattice_animals
         rules = sidebonded(shp, sticky)
@@ -174,7 +168,9 @@
     counts, _, status = Roly._count_upto_budget(Icyc; maxsize=12, budget=40)
     @test status == MaxPolysReached
     @test counts == [4, 9, 15, 22, 31]
-    @test let counts_per_size = diff([0; counts]); counts_per_size[end] / counts_per_size[end-1] end ≈ 9 / 7
+    @test let counts_per_size = diff([0; counts])
+        counts_per_size[end] / counts_per_size[end-1]
+    end ≈ 9 / 7
 
     # A thinning probability with p*B < 1 makes the estimate collapse towards zero while
     # reporting a small spread, so the default heuristic must stay on the p*B > 1 side.
@@ -196,7 +192,7 @@
     # Every trial running out of samples leaves nothing to average, which is an error rather
     # than a count of zero.
     @test_throws ErrorException polycount(I_polymino; maxsize=9, budget=500,
-                                               pkeep=0.95, maxsamples=1, rng=Xoshiro(3))
+                                          pkeep=0.95, maxsamples=1, rng=Xoshiro(3))
 
     # Calibration walks the keep probability towards one that reaches the bottom of the tree.
     # Starting far too low, every pilot dies out early, so each doubles it and the last one
@@ -234,22 +230,16 @@
     function prismchain(a, b)
         p = Prism(3, 1.0; h=2.0)
         caps = [i for i in 1:nfaces(p) if abs(Roly.facenormal(p, i)[3]) > 1e-8]
-        return PolyhedronParticleSpecies(
-            p; colors=[i == caps[1] ? a : i == caps[2] ? b : 3 for i in 1:nfaces(p)]
-        )
+        return PolyhedronParticleSpecies(p; colors=[i == caps[1] ? a : i == caps[2] ? b : 3 for i in 1:nfaces(p)])
     end
     function cubechain(a, b)
         p = Cube()
-        return PolyhedronParticleSpecies(
-            p; colors=[i == 1 ? a : i == opposite(p, 1) ? b : 3 for i in 1:nfaces(p)]
-        )
+        return PolyhedronParticleSpecies(p; colors=[i == 1 ? a : i == opposite(p, 1) ? b : 3 for i in 1:nfaces(p)])
     end
-    chains = [
-        ("disk", (a, b) -> PatchyDisk([0.0, π]; colors=[a, b]), (1, 2)),
-        ("square", (a, b) -> PolygonParticleSpecies(4, 1.0; colors=[a, 3, b, 3]), (1, 2)),
-        ("prism", prismchain, (3, 6)),
-        ("cube", cubechain, (4, 8)),
-    ]
+    chains = [("disk", (a, b) -> PatchyDisk([0.0, π]; colors=[a, b]), (1, 2)),
+              ("square", (a, b) -> PolygonParticleSpecies(4, 1.0; colors=[a, 3, b, 3]), (1, 2)),
+              ("prism", prismchain, (3, 6)),
+              ("cube", cubechain, (4, 8))]
 
     N = 5
     for (name, build, symnums) in chains
@@ -271,16 +261,15 @@
         end
     end
 
-
     # Reference enumerations
-   
+
     # `data/enumeration_reference.txt` holds 2725 assembly systems together with the size counts
     # each produced under commit 1bfe470, the last revision of the old implementation.
     # One system per line, `geometry|bond rows|expected counts`, the bond rows comma-separated and
     # each row `species1 site1 species2 site2`.
-    referencespecies(s) = s === :square   ? UnitSquare :
+    referencespecies(s) = s === :square ? UnitSquare :
                           s === :triangle ? UnitTriangle :
-                          s === :hexagon  ? UnitHexagon :
+                          s === :hexagon ? UnitHexagon :
                           error("unknown geometry $s")
 
     function sizecounts(rules)

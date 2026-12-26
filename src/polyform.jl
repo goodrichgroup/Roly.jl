@@ -63,9 +63,8 @@ Return a copy of `p` shifted by the vector `v`.
 translate(p::AbstractPolyform, v) = translate!(copy(p), v)
 
 function Base.copy(p::Polyform)
-    return typeof(p)(
-        copy(p.graphrep), p.sigma, copy(p.canon2orig), copy(p.orig2canon), copy(p.particles), p.bindingrules
-    )
+    return typeof(p)(copy(p.graphrep), p.sigma, copy(p.canon2orig), copy(p.orig2canon), copy(p.particles),
+                     p.bindingrules)
 end
 function Base.copy!(dst::Polyform, src::Polyform)
     copy!(dst.graphrep, src.graphrep)
@@ -457,9 +456,9 @@ function _eachpolyformsymmetry(f, p::Polyform)
         perm = zeros(Int, n)
         for i in 1:n
             j = findfirst(1:n) do j
-                spcs[j] == spcs[i] &&
-                    isapprox(Q * xs[i], xs[j]; atol) &&
-                    any(S -> isapprox(Q * poses[i].psi, poses[j].psi * S; atol=tol), own[spcs[j]])
+                return spcs[j] == spcs[i] &&
+                       isapprox(Q * xs[i], xs[j]; atol) &&
+                       any(S -> isapprox(Q * poses[i].psi, poses[j].psi * S; atol=tol), own[spcs[j]])
             end
             isnothing(j) && return nothing
             perm[i] = j
@@ -511,12 +510,11 @@ end
 Return a lazy iterator of bonds in `p`, each one once, as [`ParticleSiteLoc`](@ref) pairs.
 """
 function bonds(p::Polyform)
-    return (
-        let (lhs, rhs) = minmax(_vertex_to_particle_site(p, e.src; canonidxs=true),
-                                _vertex_to_particle_site(p, e.dst; canonidxs=true))
-            lhs => rhs
-        end for e in _bondedges(p)
-    )
+    return (let (lhs, rhs) = minmax(_vertex_to_particle_site(p, e.src; canonidxs=true),
+                                    _vertex_to_particle_site(p, e.dst; canonidxs=true))
+                lhs => rhs
+            end
+            for e in _bondedges(p))
 end
 
 """
@@ -741,17 +739,12 @@ function _checkspecies(from::BindingRules, rules::BindingRules, i::Integer)
     ok = i <= nspecies(rules)
     if ok
         a, b = species(from, i), species(rules, i)
-        ok =
-            nsites(a) == nsites(b) &&
-            nv(graphrep(a)) == nv(graphrep(b)) &&
-            all(k -> _siteoverlap(bindingsite(a, k), bindingsite(b, k)), 1:nsites(a))
+        ok = nsites(a) == nsites(b) &&
+             nv(graphrep(a)) == nv(graphrep(b)) &&
+             all(k -> _siteoverlap(bindingsite(a, k), bindingsite(b, k)), 1:nsites(a))
     end
-    ok || throw(
-        ArgumentError(
-            "species $i of `rules` is not the species that would stand in its place. `rules` has " *
-            "to list the corresponding species in the same order.",
-        ),
-    )
+    ok || throw(ArgumentError("species $i of `rules` is not the species that would stand in its place. `rules` has " *
+                              "to list the corresponding species in the same order."))
     return nothing
 end
 
@@ -854,19 +847,15 @@ function _recastfailed(parts, part, rules)
     else
         "at a pair of sites `rules` leaves inert"
     end
-    return throw(
-        ArgumentError("Two of the particles touch $why, so recasting does not result in a polyform valid under `rules`")
-    )
+    return throw(ArgumentError("Two of the particles touch $why, so recasting does not result in a polyform valid under `rules`"))
 end
 
-function _overlap_and_contacts(
-    polyparticles::AbstractVector{<:Particle},
-    part::Particle,
-    rules::BindingRules;
-    allow_noninteracting=false,
-    allow_misaligned=false,
-    kwargs...,
-)
+function _overlap_and_contacts(polyparticles::AbstractVector{<:Particle},
+                               part::Particle,
+                               rules::BindingRules;
+                               allow_noninteracting=false,
+                               allow_misaligned=false,
+                               kwargs...)
     intmat = interactionmatrix(rules)
     contacts = Contact[]
 
@@ -1141,10 +1130,10 @@ function fromdict(::Type{Polyform}, d; rules=nothing)
         isnothing(k) && throw(ArgumentError("The bonds do not connect every particle to the first one."))
         i, s, j, r, t = rows[k]
         (placed, site), (new, mate) = position[i] == 0 ? ((j, r), (i, s)) : ((i, s), (j, r))
-        attached = raise!(p, bindingsite(p, ParticleSiteLoc(position[placed], site)), SpeciesSiteLoc(spcs[new], mate), t)
-        ismissing(attached) && throw(
-            ArgumentError("Particle $new cannot be attached to particle $placed as their bond says, it overlaps another particle."),
-        )
+        attached = raise!(p, bindingsite(p, ParticleSiteLoc(position[placed], site)), SpeciesSiteLoc(spcs[new], mate),
+                          t)
+        ismissing(attached) &&
+            throw(ArgumentError("Particle $new cannot be attached to particle $placed as their bond says, it overlaps another particle."))
         position[new] = nparticles(p)
     end
     p = subpolyform(p, position)
