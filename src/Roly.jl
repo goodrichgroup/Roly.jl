@@ -52,6 +52,9 @@ export EnumerationStatus, Complete, MaxSizeReached, MaxPolysReached, Interrupted
 export polyenum, polygen, polycount, PolyformCount, isbounded
 export SnakeGraph, isacyclic, isconfined
 
+# Tilings
+export Tiling, tilings, tilingenum, latticevectors, unitcell, findrepeat
+
 # Species
 export PolygonParticleSpecies, UnitNgon, UnitTriangle, UnitSquare, UnitHexagon
 export SymmetricUnitTriangle, SymmetricUnitSquare, SymmetricUnitHexagon
@@ -94,6 +97,7 @@ include("particle.jl")
 include("polyform.jl")
 include("enumeration.jl")
 include("snakes.jl")
+include("tiling.jl")
 
 include("species/polygonparticlespecies.jl")
 include("species/polyhedronparticlespecies.jl")

@@ -247,7 +247,7 @@ it has a neighbor outside `part`'s own block of vertices.
 `canonidxs` says which numbering `v` is in, the same way it does for [`bondindex`](@ref) and
 [`_same_particle`](@ref).
 """
-function _isbound_vertex(p::Polyform, part::Particle, v::Integer; canonidxs::Bool)
+function _isbound_vertex(p::AbstractPolyform, part::Particle, v::Integer; canonidxs::Bool)
     own = graphvertices(part, bindingrules(p))
     for w in outneighbors(graphrep(p), canonidxs ? v : tocanon(p, v))
         toorig(p, w) in own || return true
@@ -807,11 +807,15 @@ replaced by. It has to be a polyform of `rules`. A [`MetaParticleSpecies`](@ref)
 wraps and needs no entry. Any other species type not in `substitutions`is relplaced by the species of `rules`
 with the same species index.
 """
-function recast(poly::Polyform{D}, rules::BindingRules; substitutions=Dict()) where {D}
+function recast(poly::Polyform, rules::BindingRules; substitutions=Dict())
     src = bindingrules(poly)
     subs = _resolvesubstitutions(src, rules, substitutions)
 
-    parts = _substitute_particles(poly, subs)
+    return _assemble(_substitute_particles(poly, subs), rules)
+end
+
+# Return the polyform of `rules` that `parts` form. Their vertices have to be numbered consecutively.
+function _assemble(parts::AbstractVector{<:Particle}, rules::BindingRules{D}) where {D}
     contacts = Contact[]
     g = SpNautyDiGraph(0)
     for (i, sp) in enumerate(parts)

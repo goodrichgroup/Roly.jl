@@ -98,6 +98,8 @@ end
 # Exposing only some of the polyform's open sites or recoloring some sites will lower the symmetry
 _rotationcandidates(ps::MetaParticleSpecies) = rotationgroup(polyform(ps))
 
+_rotationcenter(ps::MetaParticleSpecies) = rotationcenter(polyform(ps))
+
 function _sitegeometry(ps::MetaParticleSpecies)
     c = rotationcenter(polyform(ps))
     return ([translate(s.pose, -c) for s in ps.sites], [s.sitesym for s in ps.sites],
