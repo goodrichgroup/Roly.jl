@@ -44,6 +44,21 @@ bondtypes
 bindingrules
 ```
 
+## Tilings
+
+```@docs
+Tiling
+Tiling(::Polyform, ::Any)
+tilings
+tilingenum
+latticevectors
+symmetrynumber(::Tiling)
+bonds(::Tiling)
+unitcell
+Polyform(::Tiling, ::Any)
+findrepeat
+```
+
 ## Particle species
 
 ```@docs

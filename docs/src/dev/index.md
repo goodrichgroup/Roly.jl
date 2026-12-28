@@ -25,6 +25,25 @@ Two polyforms are isomorphic, in the sense of a rotation and translation that ma
 This rests on the requirement, stated in [Graph encodings and symmetry](encoding.md), that the automorphisms of every particle graph are exactly the rotations of the particle, and on the fact that in a rigid structure the bonds determine all relative poses.
 Roly.jl keeps the graph of every polyform in canonical form, computed by nauty, so that isomorphism is a comparison of canonical graphs and the order of the automorphism group is available as the [`symmetrynumber`](@ref).
 
+## Tilings as graphs
+
+The graph of a [`Tiling`](@ref) describes the structure modulo its lattice.
+It contains the graphs of the particles of one cell, and every bond per cell, whether or not it crosses the boundary of the cell.
+In contrast to a `Polyform`, two vertices paired by [`contact_pairing`](@ref) are not joined by an edge but through an additional vertex, which has a label that no species uses.
+This is necessary because a particle can bind its own translate, and a direct edge could then coincide with an edge of the particle graph.
+
+As for polyforms, the bonds determine all relative poses, and the closed paths of the graph determine the lattice.
+Two tilings are therefore equal exactly when their canonical graphs are equal, provided that both are given by their smallest cell.
+A cell is reduced by searching for translations that carry the first particle onto another particle of the cell and map the whole structure onto itself, where orientations related by a symmetry of the species count as equal.
+
+The tilings of a given cell are found by adding translations that bring two open sites into a bond, one after the other.
+The translations found are not a basis in general, and need not generate a lattice at all, which occurs for example with pentagons.
+A basis is computed by an extension of the Euclidean algorithm, and generators that would lead to an arbitrarily small cell are rejected.
+
+The enumeration of all tilings applies this to every polyform.
+It is complete, since the particles of a cell can always be chosen such that they are connected by bonds within the cell, and [`polyenum`](@ref) visits this polyform.
+A tiling is found once for every polyform it can be cut into, so the canonical graphs of all tilings are kept in memory, in contrast to the enumeration of polyforms.
+
 ## Reverse search
 
 The enumeration follows the reverse search of Avis and Fukuda.
