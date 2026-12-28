@@ -64,8 +64,17 @@ julia> [nparticles(t) for t in tilings(polyominoes; maxsize=4) if length(lattice
  1  3  3  4  4  4  4  4  4
 ```
 
+The `maxsize` of the smallest cell bounds the number of particles that are not related by a translation, whatever their species and orientation.
+
+- With `maxsize=1`, all particles are translates of each other, which is called a tiling by translation.
+- With a larger `maxsize`, a cell can hold copies of one species in several orientations, and particles of several species.
+- To use a polyform as the tile, wrap it as a species, `BindingRules(MetaParticleSpecies(p))`. A cell then holds one or more copies of `p`, in any orientation its bonds allow.
+
+In contrast to the mathematical use of the term, a `Tiling` does not have to cover the plane or space without gaps.
+
 To restrict the cells, for example by their composition, call `tilings(p)` within the callback of [`polyenum`](@ref).
 A tiling can be cut into cells in several ways, and is then found once for each of them.
+It is found exactly once if only those with `Roly.graphrep(unitcell(t)) == Roly.graphrep(p)` are kept.
 
 The finite pieces can be drawn like any polyform.
 

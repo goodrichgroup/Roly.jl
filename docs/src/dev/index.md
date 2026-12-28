@@ -36,13 +36,17 @@ As for polyforms, the bonds determine all relative poses, and the closed paths o
 Two tilings are therefore equal exactly when their canonical graphs are equal, provided that both are given by their smallest cell.
 A cell is reduced by searching for translations that carry the first particle onto another particle of the cell and map the whole structure onto itself, where orientations related by a symmetry of the species count as equal.
 
-The tilings of a given cell are found by adding translations that bring two open sites into a bond, one after the other.
+The tilings of a given cell are found by contracting pairs of open sites, i.e. by bonding one site to the translate of another.
+Every contraction fixes a translation, and the translations of all contracted pairs generate the lattice, from which all other bonds between the copies follow.
 The translations found are not a basis in general, and need not generate a lattice at all, which occurs for example with pentagons.
 A basis is computed by an extension of the Euclidean algorithm, and generators that would lead to an arbitrarily small cell are rejected.
 
-The enumeration of all tilings applies this to every polyform.
-It is complete, since the particles of a cell can always be chosen such that they are connected by bonds within the cell, and [`polyenum`](@ref) visits this polyform.
-A tiling is found once for every polyform it can be cut into, so the canonical graphs of all tilings are kept in memory, in contrast to the enumeration of polyforms.
+The enumeration of all tilings applies this to every polyform and extends the reverse search described below.
+A tiling can be cut into cells in several ways, so one of them, the canonical cell, is chosen as its parent.
+It is obtained by following the bonds in the canonical order of the graph, starting from the first particle, and placing every particle next to the one it is reached from.
+A tiling is accepted only if it is generated from its canonical cell.
+Since this cell is a connected polyform, which [`polyenum`](@ref) visits exactly once, every tiling is found exactly once without a list of the tilings found before.
+Duplicates among the tilings of a single cell are removed by comparing their graphs.
 
 ## Reverse search
 

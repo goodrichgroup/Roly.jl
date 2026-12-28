@@ -44,7 +44,7 @@ end
 # Return the tiling with the given cell, reduced to its smallest cell. The vertices of `parts` have to be numbered
 # consecutively, and `contacts` have to be the periodic contacts of `parts` under the lattice basis `vectors`.
 function _tiling(parts, vectors, contacts, rules::BindingRules{D}) where {D}
-    smaller = _smallestcell(parts, vectors, contacts, rules)
+    smaller = _smallestcell(parts, vectors, rules)
     if !isnothing(smaller)
         parts, vectors = smaller
         contacts = _periodiccontacts(parts, vectors, rules)
@@ -68,7 +68,25 @@ function _tiling(parts, vectors, contacts, rules::BindingRules{D}) where {D}
 
     perm, sigma = _canonize!(g)
     cvs = collect(Int, perm)
-    return _tilingtype(rules)(g, sigma, cvs, invperm(cvs), copy(parts), rules, vectors)
+    t = _tilingtype(rules)(g, sigma, cvs, invperm(cvs), copy(parts), rules, vectors)
+    return _canonicalcell!(t)
+end
+
+# Move the particles of `t` by lattice translations such that they are connected by bonds within the cell. The bonds are
+# followed in canonical order, so the cells of equal tilings are equal polyforms.
+function _canonicalcell!(t::Tiling)
+    parts, pairs = t.particles, bonds(t)
+    placed = falses(length(parts))
+    v = t.canon2orig[findfirst(<=(_nparticlevertices(t)), t.canon2orig)]
+    placed[findfirst(part -> v in graphvertices(part, bindingrules(t)), parts)] = true
+    while !all(placed)
+        a, b = pairs[findfirst(((a, b),) -> placed[a.particle] != placed[b.particle], pairs)]
+        placed[a.particle] || ((a, b) = (b, a))
+        shift = bindingsite(t, a).pose.x - bindingsite(t, b).pose.x
+        parts[b.particle] = translate(parts[b.particle], shift)
+        placed[b.particle] = true
+    end
+    return t
 end
 
 _vectortype(rules::BindingRules{D}) where {D} = SVector{D,numtype(rules)}
@@ -107,6 +125,8 @@ symmetrynumber(t::Tiling) = t.sigma
     unitcell(t::Tiling)
 
 Return the smallest cell of `t` as a [`Polyform`](@ref), without the bonds between different cells.
+
+Equal tilings have equal unit cells.
 """
 unitcell(t::Tiling) = _assemble(copy(t.particles), bindingrules(t))
 
@@ -167,6 +187,8 @@ end
     tilings(cell::Polyform)
 
 Return all distinct tilings formed by translated copies of `cell`, including those that leave sites open.
+
+Copies in other orientations are not considered. See `tilings(rules; maxsize)` for cells of several particles.
 """
 function tilings(cell::Polyform)
     rules = bindingrules(cell)
@@ -174,6 +196,9 @@ function tilings(cell::Polyform)
     candidates = _bondtranslations(cell)
     isempty(candidates) && return found
 
+    # Contracting two open sites, i.e. bonding a site to the translate of another one, fixes a lattice translation, and
+    # the contracted pairs together generate the lattice. All further bonds between the copies follow from it.
+    #
     # Adding a translation to a lattice only adds copies of the cell, so a lattice whose copies overlap has no valid
     # extension. The bonds between the copies determine the lattice, which identifies the ones already visited.
     parts = _renumber(cell.particles, rules)
@@ -227,12 +252,12 @@ leave sites open.
 Returns a [`PolyformCount`](@ref) with the number of tilings.
 """
 function tilingenum(f, rules::BindingRules; maxsize)
-    seen = Set{_tilingtype(rules)}()
     n = 0
+    # The canonical cell of a tiling is its parent in the reverse search over polyforms, so every tiling is generated
+    # from exactly one polyform and no list of the tilings found is needed.
     result = polyenum(rules; maxsize) do cell, _
         for t in tilings(cell)
-            t in seen && continue
-            push!(seen, t)
+            nparticles(t) == nparticles(cell) && graphrep(unitcell(t)) == graphrep(cell) || continue
             signal = isnothing(f) ? ACCEPT : f(t, nparticles(t))
             signal == BREAK && return BREAK
             signal == REJECT || (n += 1)
@@ -341,7 +366,7 @@ end
 _rotationcenter(ps::ParticleSpecies{D}) where {D} = zero(SVector{D,numtype(ps)})
 
 # Return the particles and the lattice basis of the smallest cell, or `nothing` if the given one is the smallest.
-function _smallestcell(parts, vectors, contacts, rules::BindingRules)
+function _smallestcell(parts, vectors, rules::BindingRules)
     # Any translation of the structure carries the first particle onto another one of the cell
     shifts = [_translation(first(parts), part, rules) for part in view(parts, 2:length(parts))]
     filter!(shifts) do v
@@ -351,22 +376,9 @@ function _smallestcell(parts, vectors, contacts, rules::BindingRules)
     isempty(shifts) && return nothing
     smaller = _latticebasis([vectors; shifts], _lengthscale(rules))
 
-    # Follow the bonds from the first particle and keep one particle of each kind, so that the new cell is connected
-    owner(vs) = findlast(p -> leadingvertex(p) <= first(vs), parts)
-    kept = [first(parts)]
-    queue = [(1, zero(first(vectors)))]
-    while !isempty(queue)
-        i, u = popfirst!(queue)
-        for (contact, v) in contacts
-            a, b = owner(contact.vs1), owner(contact.vs2)
-            for (from, to, w) in ((a, b, u + v), (b, a, u - v))
-                from == i || continue
-                new = translate(parts[to], w)
-                any(p -> _isequivalent(p, new, smaller, rules), kept) && continue
-                push!(kept, new)
-                push!(queue, (to, w))
-            end
-        end
+    kept = empty(parts)
+    for part in parts
+        any(p -> _isequivalent(p, part, smaller, rules), kept) || push!(kept, part)
     end
     return _renumber(kept, rules), smaller
 end

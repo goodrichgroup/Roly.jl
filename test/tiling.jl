@@ -86,6 +86,21 @@
         @test counts(tilings(lattice; maxsize=4), 4) == [2 1; 4 0; 12 3; 34 10]
         @test counts(tilings(polyominoes; maxsize=4), 4) == [1 1; 2 0; 5 2; 13 6]
 
+        # the enumeration keeps no list of tilings, and still finds each one once
+        for (rules, maxsize) in ((polyominoes, 5), (lattice, 4), (turned, 4), (cubes, 3), (keyedcubes, 2))
+            ts = tilings(rules; maxsize)
+            @test allunique(ts)
+            @test Set(ts) == Set(t for p in polygen(rules; maxsize) for t in tilings(p))
+            @test all(t -> t in tilings(unitcell(t)), ts)
+        end
+
+        # two copies of a tile in different orientations, with the tile as a meta-particle
+        ltromino = first(p for p in polygen(polyominoes; maxsize=3) if nparticles(p) == 3 && symmetrynumber(p) == 1)
+        tile = BindingRules(MetaParticleSpecies(ltromino))
+        full(t) = isempty(opensitelocs(t))
+        @test any(full, tilings(tile; maxsize=1))
+        @test any(t -> full(t) && nparticles(t) == 2, tilings(tile; maxsize=2))
+
         @test length(tilings(chain; maxsize=3)) == 1
         @test length(tilings(turned; maxsize=4)) == 20
         @test length(tilings(BindingRules([1 1 1 4; 1 2 1 5; 1 3 1 6], UnitHexagon); maxsize=3)) == 42
