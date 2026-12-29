@@ -35,6 +35,15 @@
         @test Tiling(square, [x, y, x + y]) == t
         @test Tiling(square, [2x, 3x]) == strip
 
+        # a skewed basis is reduced to a shortest one
+        @test Tiling(square, [x, 1000x + y]) == t
+        for vectors in ([x, 10^5 * x + y], [10^5 * x + y, x], [3x + 2y, 1000 * (3x + 2y) + x + y])
+            @test sort(norm.(Roly._reducebasis!(copy(vectors)))) ≈ [1, 1]
+        end
+        z = SVector(0.0, 0.0, 1.0)
+        a, b = SVector(1.0, 0.0, 0.0), SVector(0.0, 1.0, 0.0)
+        @test norm.(Roly._reducebasis!([a, 1000a + b, 1000a + 1000b + z])) ≈ [1, 1, 1]
+
         moved = translate(t, x)
         @test moved == t
         @test moved.particles[1].pose.x ≈ t.particles[1].pose.x + x

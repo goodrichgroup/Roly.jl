@@ -442,6 +442,19 @@ end
 # Shorten the vectors of `basis` until no sum or difference with the others is shorter. In up to three dimensions, this
 # gives the shortest possible basis.
 function _reducebasis!(basis)
+    # Subtract multiples of single vectors first. The steps of the second loop are short, and a skewed basis needs many.
+    shortened = true
+    while shortened
+        shortened = false
+        for i in eachindex(basis), j in eachindex(basis)
+            i == j && continue
+            w = basis[i] - round(dot(basis[i], basis[j]) / dot(basis[j], basis[j])) * basis[j]
+            norm(w) < norm(basis[i]) - _tolerance(norm(basis[i])) || continue
+            basis[i] = w
+            shortened = true
+        end
+    end
+
     shortened = true
     while shortened
         shortened = false
