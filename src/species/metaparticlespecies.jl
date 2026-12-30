@@ -204,18 +204,21 @@ function overlap(p1::SpeciesAndPose{<:MetaParticleSpecies}, p2::SpeciesAndPose{<
 end
 
 """
-    BindingRules(ps::MetaParticleSpecies)
+    BindingRules(ps::MetaParticleSpecies; allow_noninteracting)
 
 Lift the interactions of the wrapped polyform to the meta-species itself: the rules under which
 two meta-particles bond exactly where the sites they expose would have bonded as ordinary sites.
 
 Only meaningful while the meta-species still carries the colors it inherited from its polyform,
 which is the default.
+
+`allow_noninteracting` states whether sites with no possible bond between them may touch. By default,
+this is taken from the rules of the wrapped polyform.
 """
-BindingRules(ps::MetaParticleSpecies) = BindingRules([ps])
+BindingRules(ps::MetaParticleSpecies; kwargs...) = BindingRules([ps]; kwargs...)
 
 """
-    BindingRules(pss::AbstractVector{<:MetaParticleSpecies})
+    BindingRules(pss::AbstractVector{<:MetaParticleSpecies}; allow_noninteracting)
 
 Lift the interactions of the wrapped polyforms to the meta-species themselves: the rules under
 which two meta-particles bond exactly where the sites they expose would have bonded as ordinary
@@ -223,8 +226,11 @@ sites, across the species as well as within each.
 
 Only works if the meta-species still carry the colors they inherited from their
 polyforms, which is the default. All of them must wrap polyforms built under the same rules.
+
+`allow_noninteracting` states whether sites with no possible bond between them may touch. By default,
+this is taken from the rules of the wrapped polyforms.
 """
-function BindingRules(pss::AbstractVector{<:MetaParticleSpecies})
+function BindingRules(pss::AbstractVector{<:MetaParticleSpecies}; allow_noninteracting::Union{Bool,Nothing}=nothing)
     isempty(pss) && throw(ArgumentError("The list of particle species is empty."))
     base = bindingrules(polyform(first(pss)))
     all(ps -> bindingrules(polyform(ps)) === base, pss) ||
@@ -240,7 +246,7 @@ function BindingRules(pss::AbstractVector{<:MetaParticleSpecies})
             for
             j in (a == b ? i : 1):length(cols[b]) if intmat[cols[a][i], cols[b][j]]]
     bonds = isempty(rows) ? zeros(Int, 0, 4) : permutedims(reduce(hcat, rows))
-    return BindingRules(bonds, pss; base.allow_noninteracting)
+    return BindingRules(bonds, pss; allow_noninteracting=something(allow_noninteracting, base.allow_noninteracting))
 end
 
 """
@@ -318,7 +324,9 @@ function inducedrules(rules::MetaBindingRules)
             intmat[c1, c2] = intmat[c2, c1] = true
         end
     end
-    return BindingRules(intmat, species(origrules); origrules.allow_noninteracting)
+    # contacts without a bond can lie between the meta-particles or within one
+    allow_noninteracting = rules.allow_noninteracting || origrules.allow_noninteracting
+    return BindingRules(intmat, species(origrules); allow_noninteracting)
 end
 
 # Expand the meta-species; return all underyling particles of the underlying binding rules

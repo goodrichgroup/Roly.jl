@@ -268,5 +268,14 @@ end
         meta = BindingRules(MetaParticleSpecies(dimer))
         @test meta.allow_noninteracting == rules.allow_noninteracting == inducedrules(meta).allow_noninteracting
         @test Roly.fromdict(BindingRules, Roly.todict(rules)).allow_noninteracting == rules.allow_noninteracting
+
+        # the setting can be changed for the meta-species
+        for allow_noninteracting in (false, true)
+            meta = BindingRules(MetaParticleSpecies(dimer); allow_noninteracting)
+            @test meta.allow_noninteracting == allow_noninteracting
+            @test inducedrules(meta).allow_noninteracting == (allow_noninteracting || rules.allow_noninteracting)
+        end
     end
+    # files of earlier versions do not have the entry
+    @test !Roly.fromdict(BindingRules, delete!(Roly.todict(lax), "allow_noninteracting")).allow_noninteracting
 end

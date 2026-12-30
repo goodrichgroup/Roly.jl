@@ -32,8 +32,8 @@ A bonds is specified in the format `[species1 site1 species2 site2]`. For exampl
 particle species 2, the corresponding bond would read `[1 3 2 4;]`. The ordering of binding sites depends on the specific particle species.
 `bonds` may also be a vector of such rows.
 
-`allow_noninteracting` states whether two binding sites that the rules do not bond may touch.
-By default, a polyform in which such sites touch is not valid. With `allow_noninteracting=true` it is, and the contact forms no bond.
+With `allow_noninteracting=true`, binding sites with no possible bond between them may still touch. Such a contact forms no bond.
+By default, polyforms with such contacts are not valid.
 """
 struct BindingRules{D,PS<:ParticleSpecies}
     intmat::Symmetric{Bool,Matrix{Bool}}
@@ -301,9 +301,8 @@ function todict(rules::BindingRules)
         push!(bonds, [a.species, a.site, b.species, b.site])
     end
     sort!(bonds)
-    d = Dict{String,Any}("bonds" => bonds, "species" => [todict(ps) for ps in species(rules)])
-    rules.allow_noninteracting && (d["allow_noninteracting"] = true)
-    return d
+    return Dict{String,Any}("bonds" => bonds, "species" => [todict(ps) for ps in species(rules)],
+                            "allow_noninteracting" => rules.allow_noninteracting)
 end
 
 """
