@@ -31,6 +31,7 @@ Every file begins with a header of three entries.
 - `rolyversion` is the version of Roly.jl that wrote the file.
 
 The binding rules are stored as their species together with one row `[species1, site1, species2, site2]` per pair of binding sites that bond, the form that the [`BindingRules`](@ref) constructor accepts.
+The entry `allow_noninteracting = true` is written only for rules that have this setting.
 A polyform is stored as the species of its particles, in order, and one row `[particle1, site1, particle2, site2, twist]` per bond, where the twist is the one that [`twist`](@ref) reports, always 0 in 2D.
 A polyform is read back by attaching its particles one bond at a time, so its absolute position and orientation are not preserved.
 

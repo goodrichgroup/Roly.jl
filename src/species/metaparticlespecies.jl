@@ -240,7 +240,7 @@ function BindingRules(pss::AbstractVector{<:MetaParticleSpecies})
             for
             j in (a == b ? i : 1):length(cols[b]) if intmat[cols[a][i], cols[b][j]]]
     bonds = isempty(rows) ? zeros(Int, 0, 4) : permutedims(reduce(hcat, rows))
-    return BindingRules(bonds, pss)
+    return BindingRules(bonds, pss; base.allow_noninteracting)
 end
 
 """
@@ -318,7 +318,7 @@ function inducedrules(rules::MetaBindingRules)
             intmat[c1, c2] = intmat[c2, c1] = true
         end
     end
-    return BindingRules(intmat, species(origrules))
+    return BindingRules(intmat, species(origrules); origrules.allow_noninteracting)
 end
 
 # Expand the meta-species; return all underyling particles of the underlying binding rules

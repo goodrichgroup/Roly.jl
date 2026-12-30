@@ -34,6 +34,20 @@ julia> mixed = BindingRules([1 1 2 1; 1 2 1 4], [UnitSquare, UnitTriangle])
 2d BindingRules[n=2, k=2]
 ```
 
+By default, two sites without a common bond also must not touch, so a polyform in which they do is not valid.
+With the keyword `allow_noninteracting=true` such contacts are allowed, and they form no bond.
+The following rules allow a chain of four squares that is bent into a square, so that its two ends touch without a bond.
+
+```jldoctest workflow
+julia> chain = [1 1 2 2; 2 1 3 2; 3 1 4 2];
+
+julia> polycount(BindingRules(chain, UnitSquare))
+PolyformCount[n=9, exact, maxsize=3, Complete]
+
+julia> polycount(BindingRules(chain, UnitSquare; allow_noninteracting=true))
+PolyformCount[n=10, exact, maxsize=4, Complete]
+```
+
 How the binding sites of a species are numbered, and which species Roly.jl provides, is described in [Particle species](species.md).
 
 ## Enumerating polyforms

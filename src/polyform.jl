@@ -850,10 +850,12 @@ function _recastfailed(parts, part, rules)
     return throw(ArgumentError("Two of the particles touch $why, so recasting does not result in a polyform valid under `rules`"))
 end
 
+# A contact between sites that the rules do not bond is either refused or, with `allow_noninteracting`, left out of the
+# contacts, since it forms no bond.
 function _overlap_and_contacts(polyparticles::AbstractVector{<:Particle},
                                part::Particle,
                                rules::BindingRules;
-                               allow_noninteracting=false,
+                               allow_noninteracting=rules.allow_noninteracting,
                                allow_misaligned=false,
                                kwargs...)
     intmat = interactionmatrix(rules)
@@ -865,8 +867,10 @@ function _overlap_and_contacts(polyparticles::AbstractVector{<:Particle},
 
         for b1 in bindingsites(polypart, rules), b2 in bindingsites(part, rules)
             istouching(b1, b2) || continue
-            interacting = intmat[color(b1), color(b2)]
-            !allow_noninteracting && !interacting && return true, nothing
+            if !intmat[color(b1), color(b2)]
+                allow_noninteracting || return true, nothing
+                continue
+            end
             twst = twist(b1, b2)
             !allow_misaligned && isnothing(twst) && return true, nothing
             push!(contacts, Contact(b1.vertices, b2.vertices, something(twst, BondTwist(0, twistfreedom(b1, b2)))))

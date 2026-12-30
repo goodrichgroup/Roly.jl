@@ -224,3 +224,49 @@ using StaticArrays: SVector
                           false false false false]
     @test_throws ArgumentError BindingRules(bad_asymmetric, UnitSquare)        # not symmetric
 end
+
+@testset "contacts without a bond" begin
+    # a chain of four squares whose ends touch without a bond if it is bent into a square
+    chain = [1 1 2 2; 2 1 3 2; 3 1 4 2]
+    strict = BindingRules(chain, UnitSquare)
+    lax = BindingRules(chain, UnitSquare; allow_noninteracting=true)
+    @test !strict.allow_noninteracting && lax.allow_noninteracting
+    @test BindingRules(Matrix(interactionmatrix(strict)), UnitSquare; allow_noninteracting=true).allow_noninteracting
+    @test polycount(strict).n == 9 && polycount(lax).n == 10
+    closed = only(p for p in polygen(lax) if nparticles(p) == 4)
+    @test length(bonds(closed)) == 3 && sum(composition(closed)) == 7
+
+    # every polyform with at most `maxsize` particles, grown one particle at a time without the reverse search
+    function growall(rules, maxsize)
+        level = Dict(graphrep(Polyform(rules, i)) => Polyform(rules, i) for i in 1:nspecies(rules))
+        total = length(level)
+        for _ in 2:maxsize
+            next = empty(level)
+            for p in values(level), site in opensites(p), loc in compatible_speciessitelocs(rules, color(site))
+                q = copy(p)
+                ismissing(raise!(q, site, loc)) || (next[copy(graphrep(q))] = q)
+            end
+            total += length(next)
+            level = next
+        end
+        return total
+    end
+    for (bonds_, species_) in
+        (([1 1 2 2; 2 1 3 2; 3 1 1 3], UnitSquare), ([1 1 1 2], UnitTriangle), ([1 1 2 1; 1 2 2 2], UnitHexagon))
+        counts = map((false, true)) do allow_noninteracting
+            rules = BindingRules(bonds_, species_; allow_noninteracting)
+            n = polycount(rules; maxsize=6, checkbounded=false).n
+            @test n == growall(rules, 6)
+            return n
+        end
+        @test counts[1] <= counts[2]
+    end
+
+    # rules lifted from polyforms, rules projected back, and rules read from a dictionary keep the setting
+    for rules in (strict, lax)
+        dimer = only(p for p in polygen(rules) if composition(p)[1:4] == [1, 1, 0, 0])
+        meta = BindingRules(MetaParticleSpecies(dimer))
+        @test meta.allow_noninteracting == rules.allow_noninteracting == inducedrules(meta).allow_noninteracting
+        @test Roly.fromdict(BindingRules, Roly.todict(rules)).allow_noninteracting == rules.allow_noninteracting
+    end
+end
