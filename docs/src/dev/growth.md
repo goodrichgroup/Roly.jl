@@ -92,7 +92,7 @@ Up to that size, [`polycount`](@ref) counts exactly while the number stays withi
 polycount(square; maxsize=9)
 ```
 
-## Unbounded without a periodic structure
+## Unbounded without a repeat by translation
 
 In the plane, a repeated rigid motion is a translation or a rotation, and only a translation escapes.
 In space, a motion can also be a screw, a rotation about an axis combined with a translation along it, and a screw escapes whether or not its angle is a rational fraction of a full turn.
@@ -106,7 +106,7 @@ isbounded(helixrules)
 ```
 
 Copies sufficiently far apart along the axis never touch, which makes the growth infinite, and since no multiple of the angle is a full turn, the snake never closes.
-This is why `isbounded` examines the repeated motion itself rather than searching for a periodic structure.
+This is why `isbounded` examines the repeated motion itself rather than searching for a translation.
 
 The helix is visible in the polyforms.
 Among the snakes of eight tetrahedra, the one with the largest extent advances well under one particle distance per particle, because it curls.

@@ -51,6 +51,7 @@ Tiling
 Tiling(::Polyform, ::Any)
 tilings
 tilingenum
+motions
 latticevectors
 symmetrynumber(::Tiling)
 bonds(::Tiling)

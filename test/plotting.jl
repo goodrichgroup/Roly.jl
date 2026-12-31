@@ -71,7 +71,8 @@
     ### a tiling draws its cell on top of fainter copies
     square = Tiling(Polyform(BindingRules([1 1 1 3; 1 2 1 4], UnitSquare), 1), [[1.0, 0.0], [0.0, 1.0]])
     crystal = only(filter(t -> length(latticevectors(t)) == 3, tilings(rules; maxsize=1)))
-    for t in (square, crystal)
+    helix = only(tilings(BindingRules([1 1 1 2], UnitTetrahedron); maxsize=1))
+    for t in (square, crystal, helix)
         @test render(t; showlattice=true, style...) isa Figure
         @test render(t; showlattice=true, pose=t.particles[1].pose) isa Figure
     end

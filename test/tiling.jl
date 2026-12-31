@@ -5,7 +5,8 @@
     polyominoes = BindingRules([1 1 1 1], SymmetricUnitSquare)
     cubes = BindingRules([1 1 1 1], SymmetricUnitCube)
     keyedcubes = BindingRules([1 1 1 6; 1 2 1 5; 1 3 1 4], UnitCube)
-    rank(t) = length(latticevectors(t))
+    rank(t) = length(motions(t))
+    isscrew(t) = !isnothing(t.group.screw)
     x, y = SVector(1.0, 0.0), SVector(0.0, 1.0)
 
     @testset "Tiling" begin
@@ -85,7 +86,7 @@
 
     @testset "symmetry numbers" begin
         @test sort(map(t -> (rank(t), symmetrynumber(t)), tilings(polyominoes; maxsize=1))) == [(1, 2), (2, 4)]
-        @test sort(map(t -> (rank(t), symmetrynumber(t)), tilings(cubes; maxsize=1))) == [(1, 8), (2, 8), (3, 24)]
+        @test sort(map(t -> (rank(t), symmetrynumber(t)), tilings(cubes; maxsize=1))) == [(1, 2), (1, 2), (1, 2), (1, 8), (2, 8), (3, 24)]
     end
 
     @testset "enumeration" begin
@@ -121,24 +122,25 @@
         @test length(two) == 1
         @test composition(only(two))[1:2] == [1, 1]
 
-        # opposite faces of an octahedron bind with a half turn, so a cell needs two particles
+        # opposite faces of an octahedron bind with a half turn, so one particle repeats by a screw
         colors = [findfirst(j -> dot(Roly.facenormal(Octahedron(), i), Roly.facenormal(Octahedron(), j)) < -0.99, 1:8)
                   for i in 1:8]
         octahedra = BindingRules([[1, i, 1, j] for (i, j) in enumerate(colors) if i < j],
                                  PolyhedronParticleSpecies(Octahedron()))
-        @test isempty(tilings(octahedra; maxsize=1))
-        @test !isempty(tilings(octahedra; maxsize=2))
+        @test !isempty(tilings(octahedra; maxsize=1))
+        @test all(isscrew, tilings(octahedra; maxsize=1))
 
         # bonds of pentagons generate translations that share no lattice
         pentagons = BindingRules([1 1 1 1], UnitNgon(5; colors=fill(1, 5)))
         @test counts(tilings(pentagons; maxsize=4), 4) == [0 0; 2 1; 4 1; 21 6]
 
         patchy = tilings(BindingRules([1 1 1 1], PatchySphere(Cube(), 0.5; colors=fill(1, 6))); maxsize=2)
-        @test length(patchy) == length(tilings(cubes; maxsize=2)) == 8
+        @test length(patchy) == length(tilings(cubes; maxsize=2)) == 25
 
         # the distance of touching spheres equals the sum of their radii, whichever way it is rounded
         spheres(r) = BindingRules([1 1 1 1], PatchySphere(Cube(), r; colors=fill(1, 6)))
-        @test all(r -> length(tilings(spheres(r); maxsize=1)) == 3, (0.1, 0.3, 1 / 3, 0.7, 1.1, 13.3))
+        # the straight row, the zigzag, the two helices, the sheet and the crystal
+        @test all(r -> length(tilings(spheres(r); maxsize=1)) == 6, (0.1, 0.3, 1 / 3, 0.7, 1.1, 13.3))
 
         @test length(tilings(Polyform(lattice, 1))) == 3
         @test isempty(tilings(Polyform(lattice)))
@@ -189,9 +191,57 @@
         @test !isempty(repeats)
         @test all(t -> rank(t) == 1 && t in tilings(turned; maxsize=3), repeats)
 
-        # a chain of tetrahedra grows along a screw axis without a repeat by translation
+        # a chain of tetrahedra repeats by a screw but not by a translation
         tetrahedra = BindingRules([1 1 1 1], SymmetricUnitTetrahedron)
         @test isbounded(tetrahedra) == false
-        @test all(p -> isnothing(findrepeat(p)), polygen(tetrahedra; maxsize=6))
+        found = filter(!isnothing, map(findrepeat, polygen(tetrahedra; maxsize=4)))
+        @test !isempty(found) && all(t -> isscrew(t), found)
+    end
+
+    @testset "screws" begin
+        # each tetrahedron of the chain is turned by arccos(-2/3), which no number of repeats closes
+        tetrahedra = BindingRules([1 1 1 2], UnitTetrahedron)
+        helix = only(tilings(tetrahedra; maxsize=1))
+        @test rank(helix) == 1 && nparticles(helix) == 1 && nbonds(helix) == 1
+        @test rotation_angle(only(motions(helix)).psi) ≈ acos(-2 / 3)
+        @test_throws ArgumentError latticevectors(helix)
+        @test nparticles(Polyform(helix, 7)) == 7 && nbonds(Polyform(helix, 7)) == 6
+        @test sprint(show, helix) == "Tiling{3}[n=1, rank=1, screw]"
+        # longer cells, moved ones, and the opposite direction describe the same chain
+        for n in 1:4
+            g = only(motions(helix))
+            power = foldl(*, fill(g, n))
+            @test Tiling(Polyform(helix, n), [power]) == Tiling(Polyform(helix, n), [inv(power)]) == helix
+        end
+        v = SVector(1.0, 2.0, 3.0)
+        @test Tiling(unitcell(translate(helix, v)), motions(translate(helix, v))) == helix
+        @test_throws "without end" Tiling(Polyform(tetrahedra, 1), [Pose(zero(v), RotMatrix3(RotXYZ(0.3, 0, 0)))])
+
+        # a turn of 120 degrees: three cubes repeat by a translation, and that is the same chain
+        cubes120 = BindingRules([1 1 1 2], UnitCube)
+        chain120 = only(tilings(cubes120; maxsize=3))
+        piece = Polyform(chain120, 3)
+        g = foldl(*, fill(only(motions(chain120)), 3))
+        @test nparticles(chain120) == 1 && Tiling(piece, [g.x]) == chain120
+
+        # cubes in a straight row are the same chain for every multiple of a quarter turn, and the translation is taken
+        row = first(t for t in tilings(cubes; maxsize=1) if rank(t) == 1 && !isscrew(t))
+        x = only(latticevectors(row))
+        for k in 1:3
+            quarter = RotMatrix3(AngleAxis(k * pi / 2, x...))
+            c = only(unitcell(row).particles).pose.x
+            @test Tiling(unitcell(row), [Pose(x + c - quarter * c, quarter)]) == row
+        end
+
+        # every piece of a chain repeats with the bonds of the tiling
+        for rules in (tetrahedra, cubes120, BindingRules([1 1 2 1; 1 2 2 2; 1 3 2 4], UnitTetrahedron), BindingRules([1 1 1 3; 1 2 2 1; 2 4 2 5], UnitCube))
+            ts = tilings(rules; maxsize=3)
+            @test allunique(ts) && Set(ts) == Set(t for p in polygen(rules; maxsize=3) for t in tilings(p))
+            for t in ts
+                rank(t) == 1 || continue
+                @test composition(Polyform(t, 9)) - composition(Polyform(t, 8)) == composition(t)
+                @test t in tilings(unitcell(t))
+            end
+        end
     end
 end

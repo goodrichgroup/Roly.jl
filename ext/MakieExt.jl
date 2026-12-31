@@ -2,9 +2,9 @@ module MakieExt
 
 using Roly
 using Makie
-using LinearAlgebra: cross, dot, norm, normalize
+using LinearAlgebra: I, cross, dot, norm, normalize, pinv
 import Roly: species, bindingrules, polyformplot, polyformplot!, render
-import Roly: Pose, translate, latticevectors
+import Roly: Pose, latticevectors
 import Roly: corners, faces, facevertices, nfaces, facecentroid, facenormal, polyhedron, bounding_radius
 
 @recipe PolyformPlot (poly,) begin
@@ -32,11 +32,11 @@ import Roly: corners, faces, facevertices, nfaces, facecentroid, facenormal, pol
     border = nothing
     "Color of the sites of a meta-particle that are bonded inside the polyform it wraps."
     interiorcolor = nothing
-    "Number of copies of the cell of a tiling on either side of it along each lattice vector, or one number per vector."
+    "Number of copies of the cell of a tiling on either side of it by each of its motions, or one number per motion."
     copies = 1
     "Factor between 0 and 1 that scales the opacity of the copies of the cell of a tiling."
     copyalpha = 0.4
-    "Whether to draw the lattice vectors of a tiling as arrows from the center of the cell."
+    "Whether to draw the lattice vectors of a tiling, or the axis of its screw, as arrows from the center of the cell."
     showlattice = false
     Makie.mixin_generic_plot_attributes()...
 end
@@ -131,30 +131,39 @@ end
 """
     plot_tiling!(ax, t::Tiling, pose=nothing; copies=1, copyalpha=0.4, alpha=1, kwargs...)
 
-Draw the cell of `t` and its translated copies onto `ax`, `copies` on either side along each lattice vector.
+Draw the cell of `t` and its copies onto `ax`, `copies` on either side by each of the [`motions`](@ref) of `t`.
 The opacity of the copies is scaled by `copyalpha`.
 The remaining keyword arguments are those of [`plot_particles!`](@ref).
 """
 function plot_tiling!(ax, t::Tiling, pose=nothing; copies=1, copyalpha=0.4, alpha=1, kwargs...)
-    rules, vectors = bindingrules(t), latticevectors(t)
-    counts = copies isa Integer ? fill(copies, length(vectors)) : copies
-    length(counts) == length(vectors) && all(>=(0), counts) ||
-        throw(ArgumentError("`copies` needs one nonnegative number for each of the $(length(vectors)) lattice vectors."))
+    rules, rank = bindingrules(t), Roly._rank(t.group)
+    counts = copies isa Integer ? fill(copies, rank) : copies
+    length(counts) == rank && all(>=(0), counts) ||
+        throw(ArgumentError("`copies` needs one nonnegative number for each of the $rank motions."))
 
     # The cell comes last, so that it is drawn on top of its copies in 2D
-    shifts = sort!(vec(collect(Iterators.product(((-n):n for n in counts)...))); by=c -> all(iszero, c))
+    coefficients = sort!(vec(collect(Iterators.product(((-n):n for n in counts)...))); by=c -> all(iszero, c))
     particles = [(species(rules, part.speciesindex),
-                  let q = translate(part.pose, sum(c .* vectors))
+                  let q = Roly._motion(t.group, c) * part.pose
                       isnothing(pose) ? q : pose * q
-                  end) for c in shifts for part in t.particles]
-    alphas = [all(iszero, c) ? alpha : alpha * copyalpha for c in shifts for _ in t.particles]
+                  end) for c in coefficients for part in t.particles]
+    alphas = [all(iszero, c) ? alpha : alpha * copyalpha for c in coefficients for _ in t.particles]
     return plot_particles!(ax, particles; rules, alpha=alphas, kwargs...)
 end
 
-# Draw the lattice vectors of `t` as arrows that start at the center of the cell.
+# Draw the lattice vectors of `t` as arrows that start at the center of the cell. For a screw, the arrow lies on its axis
+# and is as long as the shift of the screw.
 function _plot_latticevectors!(ax, t::Tiling{D}, pose) where {D}
     center = sum(part.pose.x for part in t.particles) / nparticles(t)
-    vectors = latticevectors(t)
+    if isnothing(t.group.screw)
+        vectors = latticevectors(t)
+    else
+        (; screw, axis, climb) = t.group
+        vectors = [climb * axis]
+        # the points of the axis are only shifted by the screw
+        onaxis = pinv(Matrix(I - screw.psi)) * (screw.x - climb * axis)
+        center = onaxis + dot(center - onaxis, axis) * axis
+    end
     if !isnothing(pose)
         center, vectors = pose * center, [pose.psi * v for v in vectors]
     end

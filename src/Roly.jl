@@ -53,7 +53,7 @@ export polyenum, polygen, polycount, PolyformCount, isbounded
 export SnakeGraph, isacyclic, isconfined
 
 # Tilings
-export Tiling, tilings, tilingenum, latticevectors, unitcell, findrepeat
+export Tiling, tilings, tilingenum, motions, latticevectors, unitcell, findrepeat
 
 # Species
 export PolygonParticleSpecies, UnitNgon, UnitTriangle, UnitSquare, UnitHexagon
@@ -134,10 +134,10 @@ primitives instead of depth-testing them, so 3D polyforms show artifacts where f
   - `siteradius`: radius of the patches of patchy particles.
   - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
   - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
-  - `copies`: number of translated copies of the cell of a tiling on either side of it along each lattice vector, 1 by
+  - `copies`: number of copies of the cell of a tiling on either side of it by each of its motions, 1 by
     default, or one number per lattice vector.
   - `copyalpha`: factor between 0 and 1 that scales the opacity of these copies, 0.4 by default.
-  - `showlattice`: whether to draw the lattice vectors of a tiling as arrows from the center of the cell, `false` by
+  - `showlattice`: whether to draw the lattice vectors of a tiling, or the axis of its screw, as arrows, `false` by
     default.
 
 A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
@@ -165,10 +165,10 @@ Provided by the Makie extension.
   - `siteradius`: radius of the patches of patchy particles.
   - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
   - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
-  - `copies`: number of translated copies of the cell of a tiling on either side of it along each lattice vector, 1 by
+  - `copies`: number of copies of the cell of a tiling on either side of it by each of its motions, 1 by
     default, or one number per lattice vector.
   - `copyalpha`: factor between 0 and 1 that scales the opacity of these copies, 0.4 by default.
-  - `showlattice`: whether to draw the lattice vectors of a tiling as arrows from the center of the cell, `false` by
+  - `showlattice`: whether to draw the lattice vectors of a tiling, or the axis of its screw, as arrows, `false` by
     default.
 
 A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
@@ -196,10 +196,10 @@ Draw a polyform, tiling or species onto an axis you already have, the mutating f
   - `siteradius`: radius of the patches of patchy particles.
   - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
   - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
-  - `copies`: number of translated copies of the cell of a tiling on either side of it along each lattice vector, 1 by
+  - `copies`: number of copies of the cell of a tiling on either side of it by each of its motions, 1 by
     default, or one number per lattice vector.
   - `copyalpha`: factor between 0 and 1 that scales the opacity of these copies, 0.4 by default.
-  - `showlattice`: whether to draw the lattice vectors of a tiling as arrows from the center of the cell, `false` by
+  - `showlattice`: whether to draw the lattice vectors of a tiling, or the axis of its screw, as arrows, `false` by
     default.
 
 A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
