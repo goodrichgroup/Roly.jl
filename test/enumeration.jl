@@ -342,7 +342,7 @@
         # an unbounded one does not finish, and its witness lays down copies that neither collide
         # nor circle: ten of them, judged by geometry alone
         # the tiling that the search finds first, searching as far as `isbounded` does
-        witness(rules) = Roly._periodicsnake(rules; maxlength=4 * nv(SnakeGraph(rules)))
+        witness(rules) = first(Roly._repeatingpath(SnakeGraph(rules); maxlength=4 * nv(SnakeGraph(rules))))
         function escapes(w, rules; copies=10)
             g, C = only(motions(w)), w.particles
             parts = copy(C)
@@ -363,6 +363,30 @@
             w = witness(r)
             @test w !== nothing && escapes(w, r)
         end
+
+        # the enumeration behind the answer visits every polyform whose bonds form a path. All bonds of these rules belong
+        # to unconfined components of the snake graph
+        for r in (squarerules, helix, stack)
+            sg = SnakeGraph(r)
+            @test length(Roly._unconfinedcomponents(sg)) > 0
+            paths = filter(p -> !isnothing(Roly._pathends(p)), polygen(r; maxsize=5))
+            found = Set{Any}()
+            ends(attachments, p) = filter!(attachments) do (site, _, _)
+                loc = Roly._vertex_to_particle_site(p, first(site.vertices); canonidxs=false)
+                return loc.particle in Roly._pathends(p)
+            end
+            Roly._polyenum(r, ends; maxsize=5) do p, _
+                isnothing(Roly._pathends(p)) && return REJECT
+                push!(found, copy(graphrep(p)))
+                return ACCEPT
+            end
+            @test found == Set(graphrep(p) for p in paths)
+        end
+
+        # a square of four particles, and a branched polyform, are not paths
+        @test isnothing(Roly._pathends(polygen(ring)[end]))
+        @test Roly._pathends(polygen(ring)[1]) == [1]
+        @test length(Roly._pathends(polygen(ring)[2])) == 2
 
         # an enumeration with no cap refuses an unbounded system before it starts; a cap, or
         # asking it not to check, lets it run

@@ -32,9 +32,12 @@ The tests proceed in three steps.
 1. If the snake graph has no cycle, every snake is finite and the rules are bounded, which [`isacyclic`](@ref) tests.
 2. If, within every strongly connected component of the graph, the motions along all closed walks share a fixed point, every snake stays within a bounded distance of that point.
    Since only finitely many particles fit into a bounded region, the rules are bounded, which [`isconfined`](@ref) tests.
-3. Otherwise, snakes are grown one particle at a time.
-   A snake that repeats under a motion that carries it ever further away proves the rules unbounded.
-   If instead every snake ends, the rules are bounded.
+3. Otherwise, the snakes are enumerated in which each particle touches only its neighbors in the snake.
+   They are sufficient, because unbounded rules allow arbitrarily long shortest paths between two particles of a polyform, and a shortest path has this property.
+   Such snakes are polyforms whose bonds form a path, so [`polyenum`](@ref) lists them if all other polyforms are rejected.
+   Only bonds that belong to an unconfined component of the snake graph are considered, since an infinite snake eventually stays within one of them.
+   A snake that repeats under a motion that carries it ever further away, which [`tilings`](@ref) tests, proves the rules unbounded.
+   If instead there is a longest snake, the rules are bounded.
    If the length limit is reached first, the question remains open and `isbounded` returns `missing`.
 
 ## A bounded system

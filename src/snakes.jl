@@ -167,25 +167,7 @@ end
 # region, which only finitely many of them fit into.
 function _unconfinedcomponents(sg::SnakeGraph)
     scale = maximum(bounding_radius(ps) for ps in species(sg.rules))
-    return [comp for (comp, gens) in _holonomies(sg) if !_hasfixedpoint(gens, scale)]
-end
-
-# The nodes from which a snake can still grow without bound: those that reach an unconfined component.
-function _unconfinednodes(sg::SnakeGraph, components=_unconfinedcomponents(sg))
-    unconfined = falses(nv(sg))
-    for comp in components
-        unconfined[comp] .= true
-    end
-    queue = findall(unconfined)
-    while !isempty(queue)
-        v = pop!(queue)
-        for u in inneighbors(sg.graph, v)
-            unconfined[u] && continue
-            unconfined[u] = true
-            push!(queue, u)
-        end
-    end
-    return unconfined
+    return [sort(comp) for (comp, gens) in _holonomies(sg) if !_hasfixedpoint(gens, scale)]
 end
 
 """
@@ -206,101 +188,63 @@ See also [`isacyclic`](@ref), [`isbounded`](@ref).
 isconfined(rules::BindingRules) = isconfined(SnakeGraph(rules))
 isconfined(sg::SnakeGraph) = isempty(_unconfinedcomponents(sg))
 
-mutable struct _Snake{Q<:Particle}
-    particles::Vector{Q}
-    nodes::Vector{Int}
-end
-Base.copy(s::_Snake) = _Snake(copy(s.particles), copy(s.nodes))
-function Base.copy!(dst::_Snake, src::_Snake)
-    copy!(dst.particles, src.particles)
-    copy!(dst.nodes, src.nodes)
-    return dst
-end
-
-# Writes the `j`-th extension of `v` into `u`, forming every contact the new particle makes, so a
-# snake may cross-link onto itself. Returns `missing` if it does not fit and `nothing` past the last.
-# The extensions of a snake depend only on the node its newest particle was entered through, and
-# `moves` lists them for every node, as the bond edges `(x, y)` that lead on from it.
-function _extendsnake!(u::_Snake, v::_Snake, j::Integer, sg::SnakeGraph, moves::Vector{Vector{Tuple{Int,Int}}})
-    nodemoves = moves[v.nodes[end]]
-    j > length(nodemoves) && return nothing
-    rules = sg.rules
-    x, y = nodemoves[j]
-    part = v.particles[end]
-    ps = species(rules, part.speciesindex)
-    mate = bindingsite(species(rules, sg.species[y]), sg.sites[y])
-    pose = part.pose * bindingsite(ps, sg.sites[x]).pose * sg.motions[Edge(x, y)] * inv(mate.pose)
-    new = typeof(part)(pose, leadingvertex(part) + nv(graphrep(ps)), sg.species[y])
-    first(_overlap_and_contacts(v.particles, new, rules)) && return missing
-    copy!(u, v)
-    push!(u.particles, new)
-    push!(u.nodes, y)
-    return u
+# Return the particles at the ends of `p` if its bonds form a path, or `nothing` if they do not. A single particle is a
+# path with one end.
+function _pathends(p::Polyform)
+    n = nparticles(p)
+    n == 1 && return [1]
+    neighbors = zeros(Int, n)
+    for (a, b) in unique!([minmax(a.particle, b.particle) for (a, b) in bonds(p)])
+        neighbors[a] += 1
+        neighbors[b] += 1
+    end
+    ends = findall(==(1), neighbors)
+    return length(ends) == 2 && all(<=(2), neighbors) ? ends : nothing
 end
 
-# Searches the snakes of up to `maxlength` particles that start from a particle entered through the
-# in-node `root`, and returns the first periodic witness found, a `Tiling`, together with the search status. A new
-# particle is compared with every earlier one entered through the same node, the latest first.
-# `threaded` runs the search in parallel tasks, each handing its subtrees on to new tasks past
-# `depth_per_task` particles or `verts_per_task` snakes.
-function _walksnakes(sg::SnakeGraph, unconfined::BitVector, root::Integer, maxlength::Integer; threaded::Bool=false,
-                     depth_per_task::Integer=8, verts_per_task::Integer=1000)
+# Search for a path of particles that repeats without end, among the paths of up to `maxlength` particles. Return it as a
+# `Tiling`, or `nothing`, and one of the status codes `:unbounded`, `:bounded` and `:undecided`.
+#
+# An unbounded set of rules allows arbitrarily long shortest paths between two particles, in which each particle touches
+# only its neighbors. In the snake graph, an endless path eventually stays within one of the unconfined `components`, so
+# only bonds within these are considered. Without one of its ends, a path is still a path, so all ancestors of a path in
+# the enumeration of polyforms are paths. The length is doubled in every round, so that a short repeat is found first.
+function _repeatingpath(sg::SnakeGraph, components=_unconfinedcomponents(sg); maxlength::Integer, kwargs...)
     rules = sg.rules
-    # the bond edges leading on from each node towards unconfined nodes; the possible snake moves
-    moves = [[(x, y) for x in outneighbors(sg.graph, v) for y in outneighbors(sg.graph, x) if unconfined[y]]
-             for v in vertices(sg)]
-    start = _Snake([Particle(rules, sg.species[root]; leadingvertex=1)], [root])
+    isempty(components) && return nothing, :bounded
+    location(v) = SpeciesSiteLoc(sg.species[v], sg.sites[v])
+    allowed = Set{NTuple{2,SpeciesSiteLoc}}()
+    for component in components, x in component, y in outneighbors(sg.graph, x)
+        (sg.incoming[x] || !insorted(y, component)) && continue
+        push!(allowed, (location(x), location(y)), (location(y), location(x)))
+    end
+
+    function select!(attachments, p)
+        ends = _pathends(p)
+        return filter!(attachments) do (site, loc, _)
+            (; particle, site) = _vertex_to_particle_site(p, first(site.vertices); canonidxs=false)
+            return particle in ends && (SpeciesSiteLoc(speciesindex(p.particles[particle]), site), loc) in allowed
+        end
+    end
+
     witness = Ref{Union{Nothing,_tilingtype(rules)}}(nothing)
     witnesslock = ReentrantLock()
-    extend!(u, v, j, _) = _extendsnake!(u, v, j, sg, moves)
-    taskbudget = threaded ? (; depth_per_task, verts_per_task) : (;)
-    result = _backtrack(extend!, start; maxdepth=maxlength - 1, threaded, taskbudget...) do s, _
-        n = length(s.particles)
-        for j in (n - 1):-1:1
-            s.nodes[j] == s.nodes[n] || continue
-            w = _repeat(view(s.particles, j:(n - 1)), s.particles[n].pose * inv(s.particles[j].pose), rules)
-            isnothing(w) && continue
-            # with `threaded`, two tasks can find a witness at once; keep the first
-            lock(witnesslock) do
-                return isnothing(witness[]) && (witness[] = w)
-            end
+    L = 1
+    while true
+        result = _polyenum(rules, select!; maxsize=L, kwargs...) do p, _
+            isnothing(_pathends(p)) && return REJECT
+            ts = tilings(p; maxtilings=1)
+            isempty(ts) && return ACCEPT
+            # two parallel tasks can find a witness at once
+            @lock witnesslock isnothing(witness[]) && (witness[] = first(ts))
             return BREAK
         end
-        return ACCEPT
-    end
-    return witness[], result.status
-end
-
-# Searche the snakes of `sg` with iterative deepening, from length 2 and doubling up to `maxlength`,
-# so that the shortest periodic witness is found first. Return it as a `Tiling`, or `nothing`, and a status code.
-function _periodicsnake(sg::SnakeGraph, unconfined::BitVector=_unconfinednodes(sg); maxlength::Integer,
-                        threaded::Bool=false, depth_per_task::Integer=8, verts_per_task::Integer=1000)
-    roots = Int[]
-    seen = Set{Tuple{Int,Int}}()
-    for v in vertices(sg)
-        (sg.incoming[v] && unconfined[v]) || continue
-        key = (sg.species[v], sg.sites[v])
-        key in seen && continue
-        push!(seen, key)
-        push!(roots, v)
-    end
-    isempty(roots) && return nothing, :bounded
-
-    # generate snakes up to length L, which is doubled every round until it hits maxlength
-    L = min(2, maxlength)
-    while true
-        exhausted = true
-        for root in roots
-            w, status = _walksnakes(sg, unconfined, root, L; threaded, depth_per_task, verts_per_task)
-            isnothing(w) || return w, :unbounded
-            status == MaxDepthReached && (exhausted = false)
-        end
-        exhausted && return nothing, :bounded
-        L == maxlength && return nothing, :undecided
+        isnothing(witness[]) || return witness[], :unbounded
+        result.status == Complete && return nothing, :bounded
+        L >= maxlength && return nothing, :undecided
         L = min(2L, maxlength)
     end
 end
-_periodicsnake(rules::BindingRules; kwargs...) = first(_periodicsnake(SnakeGraph(rules); kwargs...))
 
 """
     isbounded(rules::BindingRules[; maxlength=4nv(SnakeGraph(rules)), threaded=false, depth_per_task=8,
@@ -318,14 +262,15 @@ considering only the snakes of `rules`. This is done in three steps:
  1. if the [`SnakeGraph`](@ref) of `rules` has no cycle, every snake is finite and the rules must be bounded.
  2. if, in every strongly connected component of that graph, the motions along the closed walks share a fixed point,
     every snake stays inside a bounded region. Particle overlaps then guarantee that the rules must be bounded.
- 3. otherwise, snakes are enumerated up to `maxlength`. If the enumeration finds a snake that can indefinitely
-    bind to itself, this proves that the rules are unbounded. Otherwise, if we can exhaustively enumerate all snakes
-    the rules must be bounded. If the length-limit starts binding, the problem cannot be decided and a larger 
-    `maxlength` is needed, but there is no guarantee that a finite `maxlength` will lead to a settled outcome.
+ 3. otherwise, the snakes in which every particle touches only its neighbors are enumerated up to `maxlength`. They are
+    polyforms whose bonds form a path, and are listed as in [`polyenum`](@ref). If one of them can repeat without end,
+    which [`tilings`](@ref) tests, the rules are unbounded. If there is a longest one, the rules are bounded. If the
+    length limit is reached first, the problem cannot be decided and a larger `maxlength` is needed, but there is no
+    guarantee that a finite `maxlength` will lead to a settled outcome.
 
-If the third step becomes necessary, this function can take long to finish. Use `threaded=true` runs the snake enumeration
-of the third step in paralle. Fine-tuning the per-task batch size can then be done by adjusting `depth_per_task` or `verts_per_task`,
-although this should only rarely be necessary.
+If the third step becomes necessary, this function can take long to finish. With `threaded=true`, the enumeration of the
+third step runs in parallel. The size of the tasks can be adjusted by `depth_per_task` and `verts_per_task`, although this
+should only rarely be necessary.
 
 See also [`isacyclic`](@ref), [`isconfined`](@ref).
 
@@ -341,11 +286,12 @@ function isbounded(rules::BindingRules; maxlength::Union{Nothing,Integer}=nothin
     sg = SnakeGraph(rules)
     isacyclic(sg) && return true
 
-    unconfined = _unconfinednodes(sg)
-    any(unconfined) || return true
+    components = _unconfinedcomponents(sg)
+    isempty(components) && return true
 
     L = something(maxlength, 4 * nv(sg))
-    _, verdict = _periodicsnake(sg, unconfined; maxlength=L, threaded, depth_per_task, verts_per_task)
+    taskbudget = threaded ? (; depth_per_task, verts_per_task) : (;)
+    _, verdict = _repeatingpath(sg, components; maxlength=L, threaded, taskbudget...)
 
     verdict == :unbounded && return false
     verdict == :bounded && return true
