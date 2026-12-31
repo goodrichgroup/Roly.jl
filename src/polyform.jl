@@ -853,7 +853,7 @@ end
 function _overlap_and_contacts(polyparticles::AbstractVector{<:Particle},
                                part::Particle,
                                rules::BindingRules;
-                               allow_noninteracting=false,
+                               allow_noninteracting=rules.allow_noninteracting,
                                allow_misaligned=false,
                                kwargs...)
     intmat = interactionmatrix(rules)
@@ -867,6 +867,7 @@ function _overlap_and_contacts(polyparticles::AbstractVector{<:Particle},
             istouching(b1, b2) || continue
             interacting = intmat[color(b1), color(b2)]
             !allow_noninteracting && !interacting && return true, nothing
+            !interacting && continue    # the contact is allowed, but it forms no bond
             twst = twist(b1, b2)
             !allow_misaligned && isnothing(twst) && return true, nothing
             push!(contacts, Contact(b1.vertices, b2.vertices, something(twst, BondTwist(0, twistfreedom(b1, b2)))))

@@ -34,6 +34,34 @@ julia> mixed = BindingRules([1 1 2 1; 1 2 1 4], [UnitSquare, UnitTriangle])
 2d BindingRules[n=2, k=2]
 ```
 
+By default, two sites with no allowed bond also cannot touch, so a polyform in which they do is not valid.
+With the keyword `allow_noninteracting=true` they may touch, and the contact forms no bond.
+The following rules allow a chain of four squares, whose two ends touch without a bond if it is bent into a square.
+
+```jldoctest workflow
+julia> chain = [1 1 2 2; 2 1 3 2; 3 1 4 2];
+
+julia> polycount(BindingRules(chain, UnitSquare))
+PolyformCount[n=9, exact, maxsize=3, Complete]
+
+julia> polycount(BindingRules(chain, UnitSquare; allow_noninteracting=true))
+PolyformCount[n=10, exact, maxsize=4, Complete]
+```
+
+The additional polyform is the closed square.
+Sites that cannot form any bond are drawn in gray, so the contact without a bond is the one between two gray sites.
+
+```@setup workflow
+using Roly, CairoMakie
+CairoMakie.activate!(type = "png")
+chain = [1 1 2 2; 2 1 3 2; 3 1 4 2]
+```
+
+```@example workflow
+square = polygen(BindingRules(chain, UnitSquare; allow_noninteracting=true))[end]
+render(square; figure=(; size=(300, 300)))
+```
+
 How the binding sites of a species are numbered, and which species Roly.jl provides, is described in [Particle species](species.md).
 
 ## Enumerating polyforms
