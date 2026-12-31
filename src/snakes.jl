@@ -239,7 +239,7 @@ function _extendsnake!(u::_Snake, v::_Snake, j::Integer, sg::SnakeGraph, moves::
 end
 
 # Searches the snakes of up to `maxlength` particles that start from a particle entered through the
-# in-node `root`, and returns the first periodic witness found together with the search status. A new
+# in-node `root`, and returns the first periodic witness found, a `Tiling`, together with the search status. A new
 # particle is compared with every earlier one entered through the same node, the latest first.
 # `threaded` runs the search in parallel tasks, each handing its subtrees on to new tasks past
 # `depth_per_task` particles or `verts_per_task` snakes.
@@ -250,8 +250,7 @@ function _walksnakes(sg::SnakeGraph, unconfined::BitVector, root::Integer, maxle
     moves = [[(x, y) for x in outneighbors(sg.graph, v) for y in outneighbors(sg.graph, x) if unconfined[y]]
              for v in vertices(sg)]
     start = _Snake([Particle(rules, sg.species[root]; leadingvertex=1)], [root])
-    P, Q = posetype(rules), particletype(rules)
-    witness = Ref{Union{Nothing,_PeriodicSnake{P,Q}}}(nothing)
+    witness = Ref{Union{Nothing,_tilingtype(rules)}}(nothing)
     witnesslock = ReentrantLock()
     extend!(u, v, j, _) = _extendsnake!(u, v, j, sg, moves)
     taskbudget = threaded ? (; depth_per_task, verts_per_task) : (;)
@@ -259,7 +258,7 @@ function _walksnakes(sg::SnakeGraph, unconfined::BitVector, root::Integer, maxle
         n = length(s.particles)
         for j in (n - 1):-1:1
             s.nodes[j] == s.nodes[n] || continue
-            w = _screwescape(s.particles, j, n, rules)
+            w = _repeat(view(s.particles, j:(n - 1)), s.particles[n].pose * inv(s.particles[j].pose), rules)
             isnothing(w) && continue
             # with `threaded`, two tasks can find a witness at once; keep the first
             lock(witnesslock) do
@@ -273,7 +272,7 @@ function _walksnakes(sg::SnakeGraph, unconfined::BitVector, root::Integer, maxle
 end
 
 # Searche the snakes of `sg` with iterative deepening, from length 2 and doubling up to `maxlength`,
-# so that the shortest periodic witness is found first. Return a `_PeriodicSnake` and status code.
+# so that the shortest periodic witness is found first. Return it as a `Tiling`, or `nothing`, and a status code.
 function _periodicsnake(sg::SnakeGraph, unconfined::BitVector=_unconfinednodes(sg); maxlength::Integer,
                         threaded::Bool=false, depth_per_task::Integer=8, verts_per_task::Integer=1000)
     roots = Int[]
@@ -302,52 +301,6 @@ function _periodicsnake(sg::SnakeGraph, unconfined::BitVector=_unconfinednodes(s
     end
 end
 _periodicsnake(rules::BindingRules; kwargs...) = first(_periodicsnake(SnakeGraph(rules); kwargs...))
-
-struct _PeriodicSnake{P<:Pose,Q<:Particle}
-    motion::P
-    particles::Vector{Q}
-end
-
-# Return the range `i:(j - 1)` of `particles` and a repeatable rigid motion (as a `_PeriodicSnake`).
-# If no repeatable motion exists, return nothing.
-function _screwescape(particles::AbstractVector{<:Particle}, i::Integer, j::Integer, rules::BindingRules)
-    C = particles[i:(j - 1)]
-    g = particles[j].pose * inv(particles[i].pose)
-
-    axis, h = _screwclimb(g)
-    isnothing(h) && return nothing               # a pure rotation cannot escape its own annulus
-
-    us = (dot(p.pose.x, axis) for p in C)
-    rmax = maximum(bounding_radius(species(rules, speciesindex(p))) for p in C)
-    extent = maximum(us) - minimum(us) + 2 * rmax
-    gm = g
-    for _ in 1:ceil(Int, extent / abs(h))
-        for p in C
-            moved = gm * p
-            _overlap_and_contacts(C, moved, rules)[1] && return nothing
-        end
-        gm = gm * g
-    end
-    return _PeriodicSnake(g, C)
-end
-
-# Return `(axis, climb)` of a rigid motion. Any rigid motion can be viewed as screw along `axis`,
-# where `climb` is the distance along the axis the body is translated by. (The normal distance from the axis
-# is not returned by this function.)
-function _screwclimb(g::Pose{D,F}) where {D,F}
-    tol = sqrt(eps(F))
-    turning = abs(rem(rotation_angle(g.psi), 2 * F(π), RoundNearest)) > tol
-    if !turning
-        # with no turn there is no rotation axis, so the axis is just the direction of translation
-        n = norm(g.x)
-        n > tol || return nothing, nothing        # the identity: no repeat at all
-        return g.x / n, n
-    end
-    D == 3 || return nothing, nothing
-    axis = rotation_axis(g.psi)
-    climb = dot(g.x, axis)
-    return axis, abs(climb) > tol ? climb : nothing
-end
 
 """
     isbounded(rules::BindingRules[; maxlength=4nv(SnakeGraph(rules)), threaded=false, depth_per_task=8,

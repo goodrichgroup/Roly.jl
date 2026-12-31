@@ -86,7 +86,8 @@
 
     @testset "symmetry numbers" begin
         @test sort(map(t -> (rank(t), symmetrynumber(t)), tilings(polyominoes; maxsize=1))) == [(1, 2), (2, 4)]
-        @test sort(map(t -> (rank(t), symmetrynumber(t)), tilings(cubes; maxsize=1))) == [(1, 2), (1, 2), (1, 2), (1, 8), (2, 8), (3, 24)]
+        @test sort(map(t -> (rank(t), symmetrynumber(t)), tilings(cubes; maxsize=1))) ==
+              [(1, 2), (1, 2), (1, 2), (1, 8), (2, 8), (3, 24)]
     end
 
     @testset "enumeration" begin
@@ -234,7 +235,8 @@
         end
 
         # every piece of a chain repeats with the bonds of the tiling
-        for rules in (tetrahedra, cubes120, BindingRules([1 1 2 1; 1 2 2 2; 1 3 2 4], UnitTetrahedron), BindingRules([1 1 1 3; 1 2 2 1; 2 4 2 5], UnitCube))
+        for rules in (tetrahedra, cubes120, BindingRules([1 1 2 1; 1 2 2 2; 1 3 2 4], UnitTetrahedron),
+                      BindingRules([1 1 1 3; 1 2 2 1; 2 4 2 5], UnitCube))
             ts = tilings(rules; maxsize=3)
             @test allunique(ts) && Set(ts) == Set(t for p in polygen(rules; maxsize=3) for t in tilings(p))
             for t in ts

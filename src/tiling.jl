@@ -15,7 +15,8 @@ const _MOTIONTOL = 1e-5     # tolerance for orientations, and for positions in u
 function _latticegroup(basis, rules::BindingRules{D}) where {D}
     V, F = _vectortype(rules), numtype(rules)
     dual = isempty(basis) ? V[] : V[V(row) for row in eachrow(_dualbasis(basis))]
-    return _MotionGroup{D,F,posetype(rules)}(basis, dual, nothing, zero(V), zero(F), F(_MOTIONTOL) * _lengthscale(rules))
+    return _MotionGroup{D,F,posetype(rules)}(basis, dual, nothing, zero(V), zero(F),
+                                             F(_MOTIONTOL) * _lengthscale(rules))
 end
 
 # Return the group that the motion `g` generates, or `nothing` if its powers keep a structure in a bounded region.
@@ -25,6 +26,24 @@ function _cyclicgroup(g::Pose, rules::BindingRules{D}) where {D}
     axis, climb = _screwclimb(g)
     (isnothing(climb) || abs(climb) < _lengthscale(rules) / 100) && return nothing
     return _MotionGroup{D,F,posetype(rules)}(V[], V[], g, V(axis), climb, F(_MOTIONTOL) * _lengthscale(rules))
+end
+
+# Return `(axis, climb)` of a rigid motion. Any rigid motion can be viewed as screw along `axis`,
+# where `climb` is the distance along the axis the body is translated by. (The normal distance from the axis
+# is not returned by this function.)
+function _screwclimb(g::Pose{D,F}) where {D,F}
+    tol = sqrt(eps(F))
+    turning = abs(rem(rotation_angle(g.psi), 2 * F(π), RoundNearest)) > tol
+    if !turning
+        # with no turn there is no rotation axis, so the axis is just the direction of translation
+        n = norm(g.x)
+        n > tol || return nothing, nothing        # the identity: no repeat at all
+        return g.x / n, n
+    end
+    D == 3 || return nothing, nothing
+    axis = rotation_axis(g.psi)
+    climb = dot(g.x, axis)
+    return axis, abs(climb) > tol ? climb : nothing
 end
 
 # Return the group that `group` and the motion `g` generate, or `nothing` if no periodic structure has this group.
@@ -163,7 +182,8 @@ function Tiling(cell::Polyform, motions::AbstractVector{<:Pose})
     isnothing(group) && throw(ArgumentError("The motion does not repeat the cell without end."))
     contacts = _periodiccontacts(parts, group, rules)
     isnothing(contacts) && throw(ArgumentError("Copies of the cell overlap, or touch in a way the rules do not allow."))
-    gcd([k for (_, k) in contacts]) == 1 || throw(ArgumentError("The copies of the cell are not all connected by bonds."))
+    gcd([k for (_, k) in contacts]) == 1 ||
+        throw(ArgumentError("The copies of the cell are not all connected by bonds."))
     return _tiling(parts, group, contacts, rules)
 end
 
@@ -238,7 +258,8 @@ function translate(t::Tiling, v)
 end
 
 function Base.show(io::Core.IO, t::Tiling{D}) where {D}
-    return print(io, "Tiling{$D}[n=$(nparticles(t)), rank=$(_rank(t.group))$(isnothing(t.group.screw) ? "" : ", screw")]")
+    return print(io,
+                 "Tiling{$D}[n=$(nparticles(t)), rank=$(_rank(t.group))$(isnothing(t.group.screw) ? "" : ", screw")]")
 end
 Base.show(io::Core.IO, ::Type{Tiling{D}}) where {D} = print(io, "Tiling{$D}")
 Base.:(==)(t1::Tiling, t2::Tiling) = bindingrules(t1) === bindingrules(t2) && graphrep(t1) == graphrep(t2)
@@ -497,20 +518,29 @@ function findrepeat(p::Polyform)
     dist = [bfs!(j -> neighbors[j], fill(-1, n), zeros(Int, n), (i,)) for i in 1:n]
     pairs = [(i, j) for i in 1:n for j in (i + 1):n]
     for (i, j) in sort!(pairs; by=((i, j),) -> dist[i][j])
-        groups = [_cyclicgroup(g, rules) for g in _motionsonto(p.particles[i], p.particles[j], rules)]
-        filter!(!isnothing, groups)
-        isempty(groups) && continue
+        repeats = filter(g -> !isnothing(_cyclicgroup(g, rules)),
+                         _motionsonto(p.particles[i], p.particles[j], rules))
+        isempty(repeats) && continue
         chain = [i]
         while dist[j][last(chain)] > 1
             push!(chain, argmin(k -> dist[j][k], neighbors[last(chain)]))
         end
-        parts = _renumber(p.particles[chain], rules)
-        for group in groups
-            contacts = _periodiccontacts(parts, group, rules)
-            isnothing(contacts) || return _tiling(parts, group, contacts, rules)
+        parts = p.particles[chain]
+        for g in repeats
+            t = _repeat(parts, g, rules)
+            isnothing(t) || return t
         end
     end
     return nothing
+end
+
+# Return the tiling in which the particles `chain` repeat by the motion `g`, or `nothing` if they cannot repeat without
+# end.
+function _repeat(chain, g::Pose, rules::BindingRules)
+    group = _cyclicgroup(convert(posetype(rules), g), rules)
+    (isnothing(group) || isnothing(_periodiccontacts(chain, group, rules))) && return nothing
+    parts = _renumber(chain, rules)
+    return _tiling(parts, group, _periodiccontacts(parts, group, rules), rules)
 end
 
 ### Geometry of periodic structures
@@ -556,7 +586,8 @@ function _periodiccontacts(parts, group::_MotionGroup, rules::BindingRules)
 
     # Copies that are further apart along the axis than the cell is long do not touch
     heights = [dot(part.pose.x, group.axis) for part in parts]
-    reach = maximum(heights) - minimum(heights) + 2 * maximum(p -> bounding_radius(species(rules, speciesindex(p))), parts)
+    reach = maximum(heights) - minimum(heights) +
+            2 * maximum(p -> bounding_radius(species(rules, speciesindex(p))), parts)
     g = group.screw
     for k in 1:ceil(Int, reach / abs(group.climb))
         for part in parts
