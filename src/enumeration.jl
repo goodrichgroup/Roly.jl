@@ -1,8 +1,11 @@
-mutable struct PolyformAux{BS<:BindingSite}
+mutable struct PolyformAux{BS<:BindingSite,F}
     seen::Set{SpNautyDiGraph}
     attachments::Vector{Tuple{BS,SpeciesSiteLoc,BondTwist}}
+    select!::F      # removes attachments that are not to be tried from the list, or `nothing`
 end
-Base.copy(polyaux::PolyformAux) = typeof(polyaux)(copy(polyaux.seen), copy(polyaux.attachments))
+function Base.copy(polyaux::PolyformAux)
+    return typeof(polyaux)(copy(polyaux.seen), copy(polyaux.attachments), polyaux.select!)
+end
 
 function ls!(k::Polyform, s::Polyform)
     copy!(k, s)
@@ -15,7 +18,10 @@ function adj!(u::Polyform, v::Polyform, j::Integer, aux::PolyformAux)
         return copy!(u, Polyform(bindingrules(v), j))
     end
 
-    j == 1 && collect_attachments!(aux.attachments, v)
+    if j == 1
+        collect_attachments!(aux.attachments, v)
+        isnothing(aux.select!) || aux.select!(aux.attachments, v)
+    end
     j > length(aux.attachments) && return nothing
 
     site, loc, tw = aux.attachments[j]
@@ -126,9 +132,16 @@ Returns a [`PolyformCount`](@ref) containing information about the enumeration r
 function polyenum(f, rules::BindingRules; maxsize=Inf, maxpolys=Inf,
                   checkbounded::Bool=isinf(maxsize) && isinf(maxpolys), kwargs...)
     checkbounded && _checkbounded(rules)
+    return _polyenum(f, rules, nothing; maxsize, maxpolys, kwargs...)
+end
+
+# The enumeration of `polyenum`, in which `select!(attachments, p)` can remove entries from the list of
+# `collect_attachments!` for the polyform `p` before the offspring are built. Every offspring that is accepted by `f` has
+# to remain, and so do all of its ancestors.
+function _polyenum(f, rules::BindingRules, select!; maxsize=Inf, maxpolys=Inf, kwargs...)
     v₀ = Polyform(rules)
     BS = sitetype(rules)
-    aux = PolyformAux{BS}(Set{SpNautyDiGraph}(), Tuple{BS,SpeciesSiteLoc,BondTwist}[])
+    aux = PolyformAux{BS,typeof(select!)}(Set{SpNautyDiGraph}(), Tuple{BS,SpeciesSiteLoc,BondTwist}[], select!)
     rsys = RSSystem(ls!, adj!, v₀; aux)
 
     frs = isnothing(f) ? nothing : (v, _) -> f(v, nparticles(v))
