@@ -111,7 +111,7 @@ export render, polyformplot, polyformplot!
 """
     render(p; hidedecorations=true, figure=(;), axis=(;), kwargs...)
 
-Draw a [`Polyform`](@ref) or [`ParticleSpecies`](@ref) into a fresh figure, picking a 2D or 3D
+Draw a [`Polyform`](@ref), [`Tiling`](@ref) or [`ParticleSpecies`](@ref) into a fresh figure, picking a 2D or 3D
 axis to match its dimension, and return the figure. Provided by the Makie extension, so it needs a backend loaded.
 
 3D output needs a backend with a depth buffer, GLMakie or WGLMakie. CairoMakie sorts
@@ -134,6 +134,11 @@ primitives instead of depth-testing them, so 3D polyforms show artifacts where f
   - `siteradius`: radius of the patches of patchy particles.
   - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
   - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
+  - `copies`: number of translated copies of the cell of a tiling on either side of it along each lattice vector, 1 by
+    default, or one number per lattice vector.
+  - `copyalpha`: factor between 0 and 1 that scales the opacity of these copies, 0.4 by default.
+  - `showlattice`: whether to draw the lattice vectors of a tiling as arrows from the center of the cell, `false` by
+    default.
 
 A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
 being drawn is ignored.
@@ -143,7 +148,7 @@ function render end
 """
     polyformplot(p; kwargs...)
 
-Makie recipe behind [`render`](@ref), drawing a polyform or species into a new axis.
+Makie recipe behind [`render`](@ref), drawing a polyform, tiling or species into a new axis.
 Provided by the Makie extension.
 
 # Keyword arguments
@@ -160,6 +165,11 @@ Provided by the Makie extension.
   - `siteradius`: radius of the patches of patchy particles.
   - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
   - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
+  - `copies`: number of translated copies of the cell of a tiling on either side of it along each lattice vector, 1 by
+    default, or one number per lattice vector.
+  - `copyalpha`: factor between 0 and 1 that scales the opacity of these copies, 0.4 by default.
+  - `showlattice`: whether to draw the lattice vectors of a tiling as arrows from the center of the cell, `false` by
+    default.
 
 A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
 being drawn is ignored.
@@ -169,7 +179,7 @@ function polyformplot end
 """
     polyformplot!(ax, p; kwargs...)
 
-Draw a polyform or species onto an axis you already have, the mutating form of
+Draw a polyform, tiling or species onto an axis you already have, the mutating form of
 [`polyformplot`](@ref). Provided by the Makie extension.
 
 # Keyword arguments
@@ -186,6 +196,11 @@ Draw a polyform or species onto an axis you already have, the mutating form of
   - `siteradius`: radius of the patches of patchy particles.
   - `border`: fraction of each face of a polyhedron particle that is covered by its darker rim.
   - `interiorcolor`: color of the sites of a meta-particle that are bonded inside the polyform it wraps.
+  - `copies`: number of translated copies of the cell of a tiling on either side of it along each lattice vector, 1 by
+    default, or one number per lattice vector.
+  - `copyalpha`: factor between 0 and 1 that scales the opacity of these copies, 0.4 by default.
+  - `showlattice`: whether to draw the lattice vectors of a tiling as arrows from the center of the cell, `false` by
+    default.
 
 A keyword argument that is not given keeps the default of each species, and one that does not apply to the species
 being drawn is ignored.

@@ -68,6 +68,24 @@
               only(polyformplot!(ax3, cube; sitecolor=(_, i) -> ext.INERT_COLOR).plots).color[])
     @test ext.particlemesh(cube; border=0.2)[1] != ext.particlemesh(cube)[1]
 
+    ### a tiling draws its cell on top of fainter copies
+    square = Tiling(Polyform(BindingRules([1 1 1 3; 1 2 1 4], UnitSquare), 1), [[1.0, 0.0], [0.0, 1.0]])
+    crystal = only(filter(t -> length(latticevectors(t)) == 3, tilings(rules; maxsize=1)))
+    for t in (square, crystal)
+        @test render(t; showlattice=true, style...) isa Figure
+        @test render(t; showlattice=true, pose=t.particles[1].pose) isa Figure
+    end
+    opacities(; kwargs...) = [sc.alpha[] for sc in polyformplot!(ax, square; kwargs...).plots]
+    @test opacities() == [fill(0.4, 8); 1]
+    @test opacities(; copies=2, copyalpha=0.2, alpha=0.5) == [fill(0.1, 24); 0.5]
+    @test opacities(; copies=(1, 0)) == [0.4, 0.4, 1]
+    @test opacities(; copies=0) == [1]
+    faint = first(polyformplot!(ax, square).plots)
+    @test ext.Makie.to_color(faint.strokecolor[]).alpha ≈ 0.4
+    @test length(polyformplot!(ax, square; showlattice=true).plots) == 10
+    @test length(only(polyformplot!(ax3, crystal).plots).color[]) == 27 * length(ext.particlemesh(cube)[1])
+    @test_throws ArgumentError ext.plot_tiling!(ax, square; copies=(1, 1, 1))
+
     ### a meta-particle draws as the polyform it wraps
     metaseed = first(p for p in polys if nparticles(p) == 2)
     mp = MetaParticleSpecies(metaseed)

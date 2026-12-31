@@ -4,7 +4,7 @@ using Roly
 using Makie
 using LinearAlgebra: cross, dot, norm, normalize
 import Roly: species, bindingrules, polyformplot, polyformplot!, render
-import Roly: Pose
+import Roly: Pose, translate, latticevectors
 import Roly: corners, faces, facevertices, nfaces, facecentroid, facenormal, polyhedron, bounding_radius
 
 @recipe PolyformPlot (poly,) begin
@@ -32,6 +32,12 @@ import Roly: corners, faces, facevertices, nfaces, facecentroid, facenormal, pol
     border = nothing
     "Color of the sites of a meta-particle that are bonded inside the polyform it wraps."
     interiorcolor = nothing
+    "Number of copies of the cell of a tiling on either side of it along each lattice vector, or one number per vector."
+    copies = 1
+    "Factor between 0 and 1 that scales the opacity of the copies of the cell of a tiling."
+    copyalpha = 0.4
+    "Whether to draw the lattice vectors of a tiling as arrows from the center of the cell."
+    showlattice = false
     Makie.mixin_generic_plot_attributes()...
 end
 
@@ -58,6 +64,12 @@ function Makie.plot!(p::PolyformPlot{<:Tuple{<:ParticleSpecies}})
     pose = p.pose[]
     particle = isnothing(pose) ? (p.poly[],) : (p.poly[], pose)
     plot_particles!(p, [particle]; rules=p.bindingrules[], _style(p, (:speciesindex, STYLE_ATTRIBUTES...))...)
+    return p
+end
+function Makie.plot!(p::PolyformPlot{<:Tuple{<:Tiling}})
+    t = p.poly[]
+    plot_tiling!(p, t, p.pose[]; copies=p.copies[], copyalpha=p.copyalpha[], _style(p)...)
+    p.showlattice[] && _plot_latticevectors!(p, t, p.pose[])
     return p
 end
 
@@ -117,6 +129,41 @@ function plot_polyform!(ax, poly::Polyform, pose=nothing; kwargs...)
 end
 
 """
+    plot_tiling!(ax, t::Tiling, pose=nothing; copies=1, copyalpha=0.4, alpha=1, kwargs...)
+
+Draw the cell of `t` and its translated copies onto `ax`, `copies` on either side along each lattice vector.
+The opacity of the copies is scaled by `copyalpha`.
+The remaining keyword arguments are those of [`plot_particles!`](@ref).
+"""
+function plot_tiling!(ax, t::Tiling, pose=nothing; copies=1, copyalpha=0.4, alpha=1, kwargs...)
+    rules, vectors = bindingrules(t), latticevectors(t)
+    counts = copies isa Integer ? fill(copies, length(vectors)) : copies
+    length(counts) == length(vectors) && all(>=(0), counts) ||
+        throw(ArgumentError("`copies` needs one nonnegative number for each of the $(length(vectors)) lattice vectors."))
+
+    # The cell comes last, so that it is drawn on top of its copies in 2D
+    shifts = sort!(vec(collect(Iterators.product(((-n):n for n in counts)...))); by=c -> all(iszero, c))
+    particles = [(species(rules, part.speciesindex),
+                  let q = translate(part.pose, sum(c .* vectors))
+                      isnothing(pose) ? q : pose * q
+                  end) for c in shifts for part in t.particles]
+    alphas = [all(iszero, c) ? alpha : alpha * copyalpha for c in shifts for _ in t.particles]
+    return plot_particles!(ax, particles; rules, alpha=alphas, kwargs...)
+end
+
+# Draw the lattice vectors of `t` as arrows that start at the center of the cell.
+function _plot_latticevectors!(ax, t::Tiling{D}, pose) where {D}
+    center = sum(part.pose.x for part in t.particles) / nparticles(t)
+    vectors = latticevectors(t)
+    if !isnothing(pose)
+        center, vectors = pose * center, [pose.psi * v for v in vectors]
+    end
+    tails, directions = fill(Point{D,Float32}(center), length(vectors)), [Vec{D,Float32}(v) for v in vectors]
+    D == 3 && return arrows3d!(ax, tails, directions; color=:black, overdraw=true)
+    return arrows2d!(ax, tails, directions; color=:black)
+end
+
+"""
     plot_particles!(ax, particles; alpha=1, kwargs...)
 
 Draw every element of `particles` onto `ax`, where an element is a tuple `(species, pose)`, or `(species,)` for a
@@ -125,13 +172,15 @@ species at its default pose.
 Species that provide a [`particlemesh`](@ref) are merged into one mesh so they depth-sort
 against each other; the rest are drawn one plot per particle.
 
-`alpha` scales the transparency of everything drawn, for showing one polyform behind another.
+`alpha` scales the transparency of everything drawn, for showing one polyform behind another, and can hold one value
+per particle.
 The remaining keyword arguments are passed to the method of each species.
 """
 function plot_particles!(ax, particles; alpha=1, kwargs...)
     pts, tris, cols = Point3f[], NTuple{3,Int}[], RGBAf[]
 
-    for particle in particles
+    alphas = alpha isa Real ? fill(alpha, length(particles)) : alpha
+    for (particle, alpha) in zip(particles, alphas)
         geom = particlemesh(particle...; kwargs...)
         if isnothing(geom)
             # a species with no mesh form draws itself, so the transparency has to go with it

@@ -76,15 +76,21 @@ To restrict the cells, for example by their composition, call `tilings(p)` withi
 A tiling can be cut into cells in several ways, and is then found once for each of them.
 It is found exactly once if only those with `Roly.graphrep(unitcell(t)) == Roly.graphrep(p)` are kept.
 
-The finite pieces can be drawn like any polyform.
+## Drawing tilings
+
+[`render`](@ref) and [`polyformplot!`](@ref) draw the cell of a tiling together with fainter translated copies around it.
+The keyword `copies` sets how many copies are drawn on either side of the cell along each lattice vector, and `copyalpha` their opacity.
+With `showlattice=true`, the lattice vectors are drawn as arrows from the center of the cell.
 
 ```@example tilings
 using Roly, CairoMakie
 CairoMakie.activate!(type = "png") # hide
 polyominoes = BindingRules([1 1 1 1], SymmetricUnitSquare)
 sheets = filter(t -> length(latticevectors(t)) == 2, tilings(polyominoes; maxsize=3))
-render(Polyform(sheets[end], 4))
+render(sheets[end]; copies=2, showlattice=true)
 ```
+
+A finite piece `Polyform(t, repeats)` is drawn like any other polyform.
 
 ## Finding a repeat in a polyform
 
