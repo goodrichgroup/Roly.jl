@@ -341,10 +341,10 @@
         end
         # an unbounded one does not finish, and its witness lays down copies that neither collide
         # nor circle: ten of them, judged by geometry alone
-        # the periodic snake the search finds first, searching as far as `isbounded` does
+        # the tiling that the search finds first, searching as far as `isbounded` does
         witness(rules) = Roly._periodicsnake(rules; maxlength=4 * nv(SnakeGraph(rules)))
         function escapes(w, rules; copies=10)
-            g, C = w.motion, w.particles
+            g, C = only(motions(w)), w.particles
             parts = copy(C)
             gm = g
             for _ in 1:copies
@@ -380,13 +380,13 @@
         # two quarter turns compose to a translation over two particles; the motion accumulates a
         # full 2pi, which has to be wrapped before it is judged to be turning at all
         wt = witness(turnrules)
-        gt = wt.motion
+        gt = only(motions(wt))
         @test length(wt.particles) == 2
         @test isapprox(rem(rotation_angle(gt.psi), 2pi, RoundNearest), 0; atol=1e-8)
         @test norm(gt.x) ≈ 2
         # the helix repeats under a screw whose turn is irrational, so it never closes, and whose
         # climb is what escapes
-        gh = witness(helix).motion
+        gh = only(motions(witness(helix)))
         @test isapprox(rotation_angle(gh.psi), acos(-2 / 3); atol=1e-6)
         @test abs(dot(gh.x, rotation_axis(gh.psi))) > 0.1
 
